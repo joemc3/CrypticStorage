@@ -96,8 +96,8 @@ Answers points 1 and 2 for the rule sheet, along the line the notes suggested: t
 **What the newcomers said (round 2), questions 3 and 4.**
 
 - a, Q3: "A countdown starts from 90 days. As it runs down, a "Reminder sent" email shows at about 12 days, a "Second reminder" at about 6 days, and a "Final warning" at 1 day. At 0 days the screen says "Sent to Sam", and the estate papers document moves to Sam's side. Signing in shows "You signed in" and then "Clock reset", which puts the counter back to 90." *Right.*
-- a, Q4: "Sam receives the estate papers once the owner has gone 90 days without signing in. The headline also says "or sooner if your witnesses agree", but the pictures never show how that works or who the witnesses are. The pictures don't say whether anyone else can open the item." *Right.*
-- b, Q3: "A 90-day countdown restarts each time you sign in, shown as the flag moving further out. If you stop signing in, the countdown runs out and the status reads "No sign-in". It then moves to "Reminder sent", then "Final warning" with more envelope icons. When it reaches the flag, the status changes to "Sent to Sam" and the document appears on Sam's side." *Right.*
+- a, Q4: "Sam receives the estate papers once the owner has gone 90 days without signing in. The headline also says "or sooner if your witnesses agree", but the pictures never show how that works or who the witnesses are. The pictures don't say whether anyone else can open the item." *No error, but incomplete:* it leaves out the owner's own access. The timer sketch is judged on Q3, and a wrong Q4 would still fail it.
+- b, Q3: "A 90-day countdown restarts each time you sign in, shown as the flag moving further out. If you stop signing in, the countdown runs out and the status reads "No sign-in". It then moves to "Reminder sent", then "Final warning" with more envelope icons. When it reaches the flag, the status changes to "Sent to Sam" and the document appears on Sam's side." *Right on the reset and the release, muddled on the order.* "Runs out" before the reminders reads as "runs down": its own last sentence puts the release at the flag, after the reminders.
 - b, Q4: "Sam receives the Estate papers, and the owner ("You") has them throughout. Sam gets them 90 days after the owner last signed in, or sooner if the witnesses agree. The pictures don't show the early-release case." *Right.*
 - Round 1 failed for a. Its newcomer said Sam gets the papers "only when the 90-day no-sign-in countdown reaches 0", which is wrong because witnesses can release them sooner. Both sentences now end "or sooner if your witnesses agree". b passed round 1 and was run again with the same sentence.
 
@@ -118,7 +118,7 @@ Answers the notes' direction "a first-run walk-through that acts out a release: 
 
 Round 1 had six scenes and failed on question 4. That newcomer read the clock and the witnesses as both being needed: "Sam can open them only after you've gone quiet and the clock has nearly run out, and at least two witnesses (here Ana and Ben) send their pieces to him". It also couldn't tell that the owner keeps access. The seventh scene ("Either way") and "Still yours too" fixed both.
 
-**Recommendation:** keep the seven scenes. The walk-through was the only sketch whose newcomer got all four questions right, which suggests the ideas land best together, acted out once, before each screen shows its own part.
+**Recommendation:** keep the seven scenes. The walk-through is the only sketch that shows all four ideas, and its newcomer got all four right. The single-idea sketches answered their own question and, fairly, said "the pictures don't say" to the rest. That suggests acting the whole release out once, on a first visit, before each screen shows its own part.
 
 ## Open questions, and what the sketches assume
 

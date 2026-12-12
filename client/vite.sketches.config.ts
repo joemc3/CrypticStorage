@@ -11,6 +11,8 @@ import base from './tailwind.config.js';
 
 export default defineConfig({
   root: path.resolve(__dirname, 'sketches'),
+  // Its own dependency cache, so running it beside `make dev-web` does not make either re-optimise.
+  cacheDir: path.resolve(__dirname, 'node_modules/.vite-sketches'),
   plugins: [react()],
   css: {
     postcss: {

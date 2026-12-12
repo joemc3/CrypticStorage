@@ -14,10 +14,22 @@ PIDFILE="$CLIENT/.sketches.pid"
 LOG="$CLIENT/.sketches.log"
 URL="http://127.0.0.1:3200/"
 
-running() { [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
+# Running means the PID in the file is alive AND is still our vite: after a reboot the file can
+# survive and the system can hand that PID to something else, which stop must never kill.
+running() {
+  [[ -f "$PIDFILE" ]] || return 1
+  local pid; pid="$(cat "$PIDFILE")"
+  kill -0 "$pid" 2>/dev/null && ps -o command= -p "$pid" 2>/dev/null | grep -q 'vite.sketches.config'
+}
 
 start_server() {
   if running; then return 0; fi
+  rm -f "$PIDFILE"
+  # strictPort makes vite exit if 3200 is taken, but the readiness poll below would then be
+  # answered by whatever holds the port; refuse up front instead.
+  if curl -fsS -o /dev/null "$URL" 2>/dev/null; then
+    echo "sketches: something else is already serving $URL; stop it first"; exit 1
+  fi
   [[ -d "$CLIENT/node_modules" ]] || { echo "sketches: client/node_modules is missing; run make install"; exit 1; }
   command -v setsid >/dev/null || { echo "sketches: setsid is missing (macOS: brew install util-linux)"; exit 1; }
   # Its own process group, so stop can end vite and everything it started.

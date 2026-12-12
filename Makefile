@@ -60,4 +60,5 @@ clean: ## Stop the stack and delete its volumes (destroys all data)
 
 tidy: ## End of session: stop the local stack (volumes kept); safe when already down
 	-docker compose down --remove-orphans
+	@docker compose ls -a -q | grep -qx crypticstorage-check && docker compose -p crypticstorage-check down -v --remove-orphans --rmi local || true
 	@docker compose ps --quiet | grep -q . && echo "tidy: containers still running" || echo "tidy: local stack is down"

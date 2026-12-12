@@ -537,7 +537,7 @@ const Walkthrough: React.FC = () => (
     title="A release, acted out"
     answers="Answers: the whole idea, shown once to someone who has never heard of it. Stand-in for a first visit: one sentence per scene, the picture does the rest."
   >
-    <Variant id="a" label="Acted out" approach="six scenes, one sentence each, that play on their own">
+    <Variant id="a" label="Acted out" approach="seven scenes, one sentence each, that play on their own">
       <FirstRun />
     </Variant>
   </SketchPage>

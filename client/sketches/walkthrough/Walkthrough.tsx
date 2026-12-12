@@ -20,6 +20,7 @@ const SCENES = [
   { name: 'quiet', ms: 4800 },
   { name: 'confirm', ms: 4600 },
   { name: 'open', ms: 4600 },
+  { name: 'either', ms: 5600 },
 ] as const;
 type SceneName = (typeof SCENES)[number]['name'];
 const LAST = SCENES.length - 1;
@@ -149,8 +150,11 @@ const Stage: React.FC<{ walk: ReturnType<typeof useWalk> }> = ({ walk }) => {
     `You sign in, and the ring clock refills to ${PERIOD_DAYS} days.`,
     `The clock is down to 9 days. Two amber reminder envelopes sit beside you, unanswered. You have faded.`,
     `${WITNESSES[0].name} asks and ${WITNESSES[1].name} agrees; their two pieces sit beside ${RECIPIENT.name}. ${WITNESSES[2].name} is not needed.`,
-    `${RECIPIENT.name} has the whole key and ${ITEM.name} open, in blue. Your copy is still in your safe.`,
+    `${RECIPIENT.name} has the whole key and ${ITEM.name} open, in blue. Your own copy stays in your safe, still yours too.`,
+    '',
   ][i];
+
+  if (name === 'either') return <Either still={still} />;
 
   return (
     <Scene label={label} height={300}>
@@ -195,7 +199,11 @@ const Stage: React.FC<{ walk: ReturnType<typeof useWalk> }> = ({ walk }) => {
             <Doc size={28} className="mb-0.5 text-ink-2" />
           </motion.div>
         </div>
-        <span className="whitespace-nowrap text-[12px] text-ink-3">{name === 'open' ? 'Your copy' : ITEM.name}</span>
+        {name === 'open' ? (
+          <span className="whitespace-nowrap text-[12px] font-medium text-ink">Still yours too</span>
+        ) : (
+          <span className="whitespace-nowrap text-[12px] text-ink-3">{ITEM.name}</span>
+        )}
       </div>
 
       {/* The key, for a moment, before it splits */}
@@ -361,6 +369,99 @@ const Stage: React.FC<{ walk: ReturnType<typeof useWalk> }> = ({ walk }) => {
   );
 };
 
+/* ------------------------------------------------------------------ the two roads ---- */
+
+/** A short dotted arrow pointing down: "goes to". */
+const Down: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <svg width="16" height="40" viewBox="0 0 16 40" className={className} aria-hidden="true">
+    <path d="M8 2v32" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 4" strokeLinecap="round" />
+    <path d="M3 30l5 6 5-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** The last scene: the two roads side by side. Left, the clock has run out; right, two of three pieces. Either way, Sam. */
+const Either: React.FC<{ still: boolean }> = ({ still }) => {
+  const w = useWords();
+  const fall = (delay: number) =>
+    still
+      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.35 } }
+      : { initial: { opacity: 0, y: -90 }, animate: { opacity: 1, y: 0 }, transition: { delay, type: 'spring' as const, stiffness: 110, damping: 18 } };
+  const fade = (delay: number) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: still ? 0 : delay, duration: 0.4 } });
+  const samGets = (extra: React.ReactNode, delay: number) => (
+    <div className="flex items-end gap-2">
+      <Person name={RECIPIENT.name} initial={RECIPIENT.initial} tone="info" size={40} />
+      <div className="flex items-end gap-1 pb-6">
+        {extra}
+        <motion.div {...fade(delay)}>
+          <Doc size={34} open className="text-info-text" />
+        </motion.div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Scene
+      height={300}
+      label={`Two roads, side by side. Left: the clock is at 0 days and ${ITEM.name} goes to ${RECIPIENT.name}. Or, right: ${WITNESSES[0].name} and ${WITNESSES[1].name} send their two pieces to ${RECIPIENT.name}; ${WITNESSES[2].name}'s is not needed.`}
+    >
+      <motion.div className="absolute inset-0 grid grid-cols-[1fr_auto_1fr] items-stretch px-3 py-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+        {/* The clock runs out */}
+        <div className="flex flex-col items-center justify-between">
+          <div className="relative h-[80px] w-[80px]">
+            <svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="32" fill="var(--surface)" stroke="var(--line)" strokeWidth="7" />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+              <span className="text-[17px] font-semibold tabular-nums text-warn-text">0</span>
+              <span className="text-[11px] text-ink-3">days left</span>
+            </div>
+          </div>
+          <motion.div {...fade(0.4)}>
+            <Down className="text-info-text" />
+          </motion.div>
+          {samGets(null, 0.9)}
+        </div>
+
+        {/* or */}
+        <div className="flex items-center px-2">
+          <motion.span {...fade(1.8)} className="rounded-full bg-surface px-3 py-1 text-[14px] font-semibold text-ink-2 ring-1 ring-line">
+            or
+          </motion.span>
+        </div>
+
+        {/* Two of three pieces */}
+        <motion.div className="flex flex-col items-center justify-between" {...fade(2.2)}>
+          <div className="flex flex-col items-center gap-1.5">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium uppercase tracking-[.08em] text-ink-3">
+              <NoRead size={14} />
+              {w.witnesses}
+            </span>
+            <div className="flex items-start gap-3">
+              {WITNESSES.map((x, k) => (
+                <div key={x.id} className={k === 2 ? 'opacity-40' : ''}>
+                  <Person name={x.name} initial={x.initial} tone={k === 2 ? 'muted' : 'accent'} size={34} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <Down className="text-info-text" />
+          {samGets(
+            <>
+              <motion.div {...fall(2.8)}>
+                <KeyPiece size={22} />
+              </motion.div>
+              <motion.div {...fall(3.0)}>
+                <KeyPiece size={22} />
+              </motion.div>
+            </>,
+            3.6,
+          )}
+        </motion.div>
+      </motion.div>
+    </Scene>
+  );
+};
+
 /* ------------------------------------------------------------------- the first-run card ---- */
 
 const FirstRun: React.FC = () => {
@@ -374,6 +475,7 @@ const FirstRun: React.FC = () => {
     quiet: 'Then you go quiet: the clock runs down, and the reminders go unanswered.',
     confirm: `${WITNESSES[0].name} asks, ${WITNESSES[1].name} agrees, and their two pieces go to ${RECIPIENT.name}.`,
     open: `${RECIPIENT.name} puts the two pieces together and opens ${ITEM.name}.`,
+    either: `Either way ${RECIPIENT.name} gets ${ITEM.name}: when the clock runs out, or sooner if 2 of your 3 ${w.witnesses} agree.`,
   };
   const quiet = 'h-8 rounded-md px-3 text-[13px] font-medium text-ink-3 hover:bg-surface-2 hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent';
 

@@ -92,3 +92,7 @@ storybook-static/
 /e2e-browser/screenshots/
 /e2e-browser/test-results/
 /playwright-report/
+
+# Concept sketches server (scripts/sketches.sh)
+/.sketches.pid
+/.sketches.log

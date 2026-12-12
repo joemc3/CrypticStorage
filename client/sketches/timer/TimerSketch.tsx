@@ -92,6 +92,7 @@ const at = (frac: number, r = R) => {
 
 const ClockRing: React.FC = () => {
   const p = usePhases(A_PHASES);
+  const w = useWords();
   const still = p.frozen || p.reduced;
   const gone = useRamp(p.index, A_DAYS[p.name], still);
   const left = Math.max(0, Math.round(PERIOD_DAYS - gone));
@@ -121,7 +122,7 @@ const ClockRing: React.FC = () => {
       height={252}
       sentence={
         <>
-          If you don&rsquo;t sign in for {PERIOD_DAYS} days, {RECIPIENT.name} receives {ITEM.name}.
+          If you don&rsquo;t sign in for {PERIOD_DAYS} days, {RECIPIENT.name} receives {ITEM.name}, or sooner if your {w.witnesses} agree.
         </>
       }
       label={`A clock of ${PERIOD_DAYS} days runs down. You sign in and it fills up again. Then you stop signing in: reminders arrive at 75 and 90 percent, then a final warning, and when the clock is empty ${RECIPIENT.name} receives ${ITEM.name}. Now: ${left} days left.`}
@@ -264,6 +265,7 @@ const TRACK_Y = 128;
 
 const PushTheDate: React.FC = () => {
   const p = usePhases(B_PHASES);
+  const w = useWords();
   const still = p.frozen || p.reduced;
   const today = useRamp(p.index, B_DAYS[p.name], still);
   const visits = VISITS.filter((v) => p.reached(v.phase));
@@ -297,7 +299,7 @@ const PushTheDate: React.FC = () => {
       height={226}
       sentence={
         <>
-          {RECIPIENT.name} receives {ITEM.name} {PERIOD_DAYS} days after you last sign in.
+          {RECIPIENT.name} receives {ITEM.name} {PERIOD_DAYS} days after you last sign in, or sooner if your {w.witnesses} agree.
         </>
       }
       label={`A line of days. Each time you sign in, a dot marks the day and the flag moves to ${PERIOD_DAYS} days after it. Then the sign-ins stop: today moves toward the flag, reminders arrive on the way, and when today reaches the flag ${RECIPIENT.name} receives ${ITEM.name}.`}

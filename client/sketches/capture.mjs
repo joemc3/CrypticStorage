@@ -54,10 +54,13 @@ try {
     await target.screenshot({ path: join(out, `${name}.png`) });
     if (variant) {
       words[name] = await target.evaluate((el) => {
-        const copy = el.cloneNode(true);
-        copy.querySelectorAll('details, nav').forEach((n) => n.remove());
-        // Text the picture draws (aria-label of the scene) is not on screen; drop it, keep what is visible.
-        return (copy.innerText || copy.textContent || '').split(/\s+/).filter((t) => /[A-Za-z0-9]/.test(t)).length;
+        // Rendered text only: hide How it works and the breadcrumb, read innerText, put them back.
+        const hidden = [...el.querySelectorAll('details, nav')];
+        const before = hidden.map((n) => n.style.display);
+        hidden.forEach((n) => (n.style.display = 'none'));
+        const text = el.innerText;
+        hidden.forEach((n, i) => (n.style.display = before[i]));
+        return text.split(/\s+/).filter((t) => /[A-Za-z0-9]/.test(t)).length;
       });
     }
     if (errors.length) throw new Error(`${name}: ${errors.join(' | ')}`);

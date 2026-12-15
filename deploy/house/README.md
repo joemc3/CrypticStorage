@@ -2,11 +2,30 @@
 
 A copy of the app for testers on the home network. Test data only: the app has had no external security review, every screen says it is a test copy, and the data may be wiped at any time. Nothing here puts it on the internet, and nothing should.
 
-It is the repository's `docker-compose.yml` with `compose.yml` from this folder on top, run by the user's own Podman. No root and no Docker daemon. It listens on the machine's localhost only (port 3300); the name and certificate people use come from the house's own proxy. Browsers only allow the app's encryption over HTTPS or on `localhost`, so a plain `http://` address on the network does not work.
+It is the repository's `docker-compose.yml` with `compose.yml` from this folder on top, run by the user's own Podman. No root and no Docker daemon.
+
+- **The app** is on port 3300, its API included. Browsers only allow the app's encryption over HTTPS or on `localhost`, so people open it through the house's own proxy, which has the name and the certificate.
+- **The inbox** is on port 3301. Signing up needs a verified address and keyholders are invited by email, so a mail catcher ([Mailpit](https://mailpit.axllent.org)) takes every mail the app sends and shows it on one page. No mail leaves the machine, so any address works, also a made-up one. Everyone in the house shares that inbox and can open the links in it.
+
+Both ports are open on the machine's localhost and on its address on the home network. The machine's firewall has to let in the proxy and nobody else.
+
+## What a tester does
+
+1. Open the app and create an account with any address.
+2. Open **Mail inbox** in the strip at the top, open the newest message and follow its link.
+3. Sign in.
 
 ## What the machine needs
 
 Podman, the Docker command line with Compose, `git`, `openssl` and `curl`. The user needs subordinate IDs (a line in `/etc/subuid` and `/etc/subgid`) and lingering (`loginctl show-user $USER -p Linger` says `yes`), so that its services start at boot without a login.
+
+The firewall rule, with `ufw` blocking incoming traffic by default and the proxy's address filled in (needs root, once):
+
+```bash
+sudo ufw allow from <PROXY_IP> to any port 3300,3301 proto tcp
+```
+
+In the proxy, one name for each port, both with HTTPS only and without asset caching, passed on as plain HTTP to this machine.
 
 ## Use it
 
@@ -17,7 +36,7 @@ Run these from a checkout of the repository.
 | Bring it up the first time, or update it to the newest `main` | `deploy/house/house.sh update` |
 | See what runs, which commit, and whether it is healthy | `deploy/house/house.sh status` |
 | Read the logs | `deploy/house/house.sh logs` (or `logs api`) |
-| Wipe its data: every account and item | `deploy/house/house.sh wipe` |
+| Wipe its data: every account, item and mail | `deploy/house/house.sh wipe` |
 | Take it down, also after a reboot; data kept | `deploy/house/house.sh down` |
 | Start it again after that | `deploy/house/house.sh up` |
 
@@ -32,8 +51,8 @@ An update builds first and only then stops the old version, so it is away for le
 | The deployed code, exported from git | `~/.local/share/crypticstorage-house/app`, its commit in `commit` beside it |
 | Secrets and settings, made on the first run | `~/.config/crypticstorage-house/env` (never in git) |
 | What starts it at boot | `~/.config/systemd/user/crypticstorage-house.service` |
-| The data | Podman volumes `crypticstorage-house_postgres_data` and `crypticstorage-house_storage_data`; not backed up |
+| The data | Podman volumes `crypticstorage-house_postgres_data`, `_storage_data` and `_mail_data`; not backed up |
 
 Branches and edits in the checkout do not affect what is deployed; only `update` does.
 
-After giving it a name, set `APP_URL` in the settings file to the full `https://` address and run `house.sh up`. Links in emails and share links are built from it, and the API refuses requests from any other address except `http://localhost:3300`.
+Once the proxy has the two names, set `APP_URL` (the app) and `HOUSE_MAIL_URL` (the inbox) in the settings file to their full `https://` addresses and run `house.sh update`. Links in emails and share links are built from `APP_URL`, and the API refuses requests from pages at any other address except `http://localhost:3300`.

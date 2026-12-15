@@ -7,12 +7,47 @@ services:
     image: localhost/crypticstorage-house-api:current
     environment:
       # APP_URL is the address people use; this also allows the one on this machine.
-      CORS_ORIGINS: http://localhost:${HOUSE_WEB_PORT:-3300}
+      CORS_ORIGINS: http://localhost:${HOUSE_WEB_PORT}
+      # Every mail goes to the catcher below and no further.
+      MAIL_DRIVER: smtp
+      SMTP_URL: smtp://mail:1025
+      MAIL_FROM: CrypticStorage test <test@crypticstorage.invalid>
+    depends_on:
+      mail:
+        condition: service_healthy
 
   web:
     image: localhost/crypticstorage-house-web:current
-    # This machine only. Whatever gives the app its name on the home network forwards to this port.
+    # This machine, and its address on the home network for the proxy that gives the app its
+    # name and certificate. The machine's firewall lets only that proxy in (README.md).
     ports: !override
-      - '127.0.0.1:${HOUSE_WEB_PORT:-3300}:80'
+      - '127.0.0.1:${HOUSE_WEB_PORT}:80'
+      - '${HOUSE_LAN_IP}:${HOUSE_WEB_PORT}:80'
     volumes:
       - ./deploy/house/real-ip.conf:/etc/nginx/conf.d/real-ip.conf:ro
+
+  # Catches the app's mail and shows it in one shared inbox. No relay is configured, so
+  # nothing can leave this machine as mail.
+  mail:
+    image: docker.io/axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_LABEL: CrypticStorage test inbox
+      MP_DISABLE_VERSION_CHECK: 'true'
+      MP_BLOCK_REMOTE_CSS_AND_FONTS: 'true'
+    ports:
+      - '127.0.0.1:${HOUSE_MAIL_PORT}:8025'
+      - '${HOUSE_LAN_IP}:${HOUSE_MAIL_PORT}:8025'
+    volumes:
+      - mail_data:/data
+    # The published image does not carry the check its Dockerfile declares.
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  mail_data:

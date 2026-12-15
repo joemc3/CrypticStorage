@@ -24,7 +24,13 @@
 }
 
 :root:has([data-test-notice]) {
-  --notice-h: 2rem;
+  --notice-h: 2.75rem;
+}
+
+@media (min-width: 720px) {
+  :root:has([data-test-notice]) {
+    --notice-h: 2rem;
+  }
 }
 
 :root:has([data-test-notice]) body {

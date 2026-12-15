@@ -340,7 +340,7 @@ const WitnessesPage: React.FC = () => {
               </div>
             ) : (
               <div className="flex flex-col gap-4">
-                <Sentence className="max-w-[40ch]">{`A keyholder keeps one piece of a key. Alone it opens nothing; enough together release things to whoever you chose.`}</Sentence>
+                <Sentence className="max-w-[40ch]">{`A keyholder keeps one piece of a key. Alone it opens nothing; enough together release things to whoever you choose.`}</Sentence>
                 <KeyholderScene />
               </div>
             )}

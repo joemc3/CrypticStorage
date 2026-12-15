@@ -107,7 +107,7 @@ describe('the two one-fact screens', () => {
     const { onClose, onChanged } = renderFlow({ kind: 'open', owner });
     expect(screen.getByText('Keyholder · open a release request')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeInTheDocument();
-    expect(screen.getByText("Asking is not a vote: once enough keyholders vote, with or without you, it is released. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.")).toBeInTheDocument();
+    expect(screen.getByText("Asking is not a vote: it is released once enough keyholders have voted. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.")).toBeInTheDocument();
     const act = screen.getByRole('button', { name: 'Open the request' });
     expect(act.className).not.toMatch(/bg-danger/);
     fireEvent.click(act);
@@ -134,12 +134,18 @@ describe('the two one-fact screens', () => {
     expect(useUIStore.getState().toasts.some((t) => t.type === 'success' && t.message === 'Your vote is in. 2 of 3.')).toBe(true);
   });
 
+  it('says before the vote that a rule with out-of-date pieces is left out', () => {
+    const rule = request().rules[0];
+    renderFlow({ kind: 'vote', request: request({ rules: [rule, { ...rule, ruleId: 'r2', sharesStale: true }] }) });
+    expect(screen.getByText("Once 2 votes are in, what anna.lind@gmail.com marked goes to the people they chose, except 1 rule a vote can't release yet. This cannot be undone.")).toBeInTheDocument();
+  });
+
   it('says so when a release could not cover every rule', async () => {
     release.vote.mockResolvedValue({ ...request({ state: 'completed' }), awaitingRepair: ['r2'] });
     renderFlow({ kind: 'vote', request: request() });
     fireEvent.click(screen.getByRole('button', { name: 'Add my vote' }));
     expect(await screen.findByRole('heading', { name: 'Part of what anna.lind@gmail.com marked has gone to the people they chose.' })).toBeInTheDocument();
-    expect(screen.getByText('1 rule could not be released this time: anna.lind@gmail.com has to sign in and repair it first.')).toBeInTheDocument();
+    expect(screen.getByText('1 rule could not be released by vote this time. It still goes out if its time runs out.')).toBeInTheDocument();
   });
 
   it('a vote that completes the release shows a calm confirmation and stays until dismissed', async () => {

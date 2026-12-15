@@ -64,7 +64,7 @@ export const KeyholderScene: React.FC<{ as?: 'owner' | 'keyholder'; ownerName?: 
       ? `The key splits into three equal pieces, one each for ${a.name}, ${b.name} and ${c.name}.${viewer ? '' : " They can't read the codes."}`
       : alone
         ? `${youCase} alone is at the lock. Still locked.`
-        : `${pair} open the lock, and ${thing} go to ${RECIPIENT.name}. ${c.name}'s piece is not needed.`;
+        : `${pair} open the lock, and ${thing} go to ${RECIPIENT.name}. ${c.name}'s piece is not needed.${viewer ? '' : " They can't read the codes."}`;
 
   return (
     <Scene id="keyholder" label={label} height={300} scene={scene} example>

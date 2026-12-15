@@ -302,7 +302,7 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
   await section.getByRole('button', { name: 'Open a release request' }).click();
   await expect(page.getByText('Keyholder · open a release request')).toBeVisible();
   await expect(page.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeVisible();
-  await expect(page.getByText('Asking is not a vote: once enough keyholders vote, with or without you, it is released. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
+  await expect(page.getByText('Asking is not a vote: it is released once enough keyholders have voted. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
   await shot(page, info, 'release-open');
   await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByText('Keyholder · open a release request')).toBeHidden();

@@ -100,7 +100,7 @@ const Inner: React.FC<{ people: QuorumPerson[]; needed: number }> = ({ people, n
     return ns.length > 1 ? `${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}` : ns[0];
   };
   const shown = open
-    ? `${names(inLock)} put their pieces in. All ${needed} slots are filled, the lock opens and what it holds goes to the people you chose.`
+    ? `${names(inLock)} put their pieces in. All ${needed} slots are filled, the lock opens and what it holds goes to the people you choose.`
     : tried
       ? `${names(inLock)} puts a piece in. 1 of ${needed} slots is filled; still locked.`
       : `The lock has ${needed} empty slots. Any ${needed} pieces open it. ${accepted} of ${n} keyholders ${accepted === 1 ? 'has' : 'have'} accepted and ${accepted === 1 ? 'holds' : 'hold'} one.`;
@@ -147,7 +147,7 @@ const Inner: React.FC<{ people: QuorumPerson[]; needed: number }> = ({ people, n
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, delay: reduced ? 0 : 0.45 }}
               >
-                <Doc size={18} open className="text-info-text" /> Goes to the people you chose
+                <Doc size={18} open className="text-info-text" /> Goes to the people you choose
               </motion.span>
             ) : tried ? (
               <motion.span

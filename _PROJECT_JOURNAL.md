@@ -19,7 +19,7 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | Area | State |
 |---|---|
 | Server (Express, Prisma, Postgres) | 166 integration and unit tests on a real Postgres; migrations `stage2_contract_mail`, `handoff_a_witnesses`, `handoff_b_rules`, `handoff_c_quorum`; witnesses, contacts (trust on first use), rules, timer job with injectable clock, quorum requests and votes, cancel on owner activity |
-| Client (React, Vite) | 316 vitest tests in 43 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
+| Client (React, Vite) | 317 vitest tests in 43 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
 | End-to-end | 11 tests, runs in CI: the stage 1 flow (7) and `handoff.e2e.test.ts` (4: timer with injected clock, quorum with a late third vote refused, cancel on owner sign-in, repair after a witness is removed) |
 | Crypto | content format, KDF and key hierarchy unchanged; per-rule release key, Shamir over GF(2^8), SECURITY.md has a Handoff section |
 | Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end; `make check` runs what the four CI jobs run, locally, in about six minutes |
@@ -119,9 +119,9 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 ### 2026-12-15 · owner's Mac, local session · The app shows the ideas: the sketches built into the real screens
 
 - **Done.** On `feat/show-the-ideas`: "keyholder" in every screen, email, server message, README, SECURITY and the sketches; four picture components (`client/src/components/ideas/`: keyholder, "2 of 3", timer, seven-scene walk-through) with a small shared kit; built into the landing page, sign-up step 3, the first dashboard visit, the Keyholders page, the invitation and the rule sheet; copy cut to one sentence per screen. The sketches' word switch and estate example are gone. No change to crypto, splitting, release rules, API behaviour or database.
-- **Review.** One independent review, nine findings, all fixed: two sentences were wrong (it said the asker's own vote was required, and that nobody could release until everyone had accepted), three misleading, four minor.
+- **Review.** One independent review, nine findings, all fixed, then a second look at the fixes (six more, five fixed, one parked: the Keyholders sentence doesn't mention rules waiting for repair): two sentences were wrong (it said the asker's own vote was required, and that nobody could release until everyone had accepted), three misleading, four minor.
 - **Corrected on the way.** Lines that counted invited keyholders as if they held a piece; the email that offered a keyholder "refuse", which does not exist; the request screens now say that asking is not a vote.
-- **Verified.** Server 166, client 316, Playwright 76. Newcomer test on the real screens: nine fresh readers in four rounds; one wrong answer (that keyholders open the things themselves), fixed in the pictures and right in the next round. `make check` and the review: see the pull request.
+- **Verified.** Server 166, client 317, Playwright 76. Newcomer test on the real screens: nine fresh readers in four rounds; one wrong answer (that keyholders open the things themselves), fixed in the pictures and right in the next round. `make check` and the review: see the pull request.
 - **Open.** A reader who saw only the rule sheet took the product for "a digital will"; nothing on that screen says so, the timer itself suggests it. `npm run lint` has no configuration, on `main` either.
 - **For the next session.** Screenshots of every phase: `FRAMES=<folder>` with `ideas.spec.ts`. A picture's phase is in `data-scene` and `data-phase`; wait on those, never on time. Session: https://claude.ai/code/session_01DhU51Ci8HZTw5mWhrWXr9M
 

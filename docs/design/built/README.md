@@ -55,7 +55,7 @@ Pressing + or − changes the sentence, the number of slots and who is "Not need
 
 ## Newcomer test
 
-Nine fresh readers in four rounds, phone screenshots only, five questions each, with the right answers written down first. One idea came back wrong once: after a rewording, round 3's reader thought keyholders open the things themselves. The pictures now say "Goes to the people you chose" and that keyholders can't read them, and round 4's reader had it right. Every other answer about the four ideas was right. In round 2:
+Nine fresh readers in four rounds, phone screenshots only, five questions each, with the right answers written down first. One idea came back wrong once: after a rewording, round 3's reader thought keyholders open the things themselves. The pictures now say "Goes to the people you choose" and that keyholders can't read them, and round 4's reader had it right. Every other answer about the four ideas was right. In round 2:
 
 - *A keyholder:* "a person (the examples show Ana, Ben and Cy) who holds one piece of a key to your safe. Each piece can't read anything on its own."
 - *"2 of 3":* "if 2 of your 3 keyholders agree, their two pieces are enough to give your things to Sam. The third keyholder isn't needed".

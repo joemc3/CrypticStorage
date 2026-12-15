@@ -66,7 +66,7 @@ const Card: React.FC<{
               <Button onClick={() => onVote(open)} disabled={repairing}>
                 Add your vote
               </Button>
-              {open.openedBy?.id === meId && <p className="text-xs text-ink-3">{`Asking is not a vote. Any ${open.requiredVotes} votes release it, with or without yours.`}</p>}
+              {open.openedBy?.id === meId && <p className="text-xs text-ink-3">{`Asking is not a vote. It is released once ${open.requiredVotes} keyholders have voted.`}</p>}
               {repairing && <p className="text-xs text-ink-3">{`${name} has to repair their rules before a vote can count. Try again later.`}</p>}
             </div>
           )}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ApiService from '../services/api.service';
 import AuthService from '../services/auth.service';
@@ -125,6 +125,91 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('No handoff rules yet.')).toBeInTheDocument();
   });
 
+  describe('the first-visit walk-through card', () => {
+    const none = { threshold: 2, accepted: 0, total: 0, acceptedUserIds: [] };
+    const card = () => screen.queryByRole('region', { name: 'How it works' });
+    beforeEach(() => localStorage.removeItem('cs.walkthrough.dismissed'));
+
+    it('shows for someone with no rules and no keyholders, with its two buttons, and the rules section keeps only its title', async () => {
+      rules.witnessSummary.mockResolvedValue(none);
+      renderPage();
+      expect(await screen.findByRole('region', { name: 'How it works' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Choose your keyholders' })).toBeInTheDocument();
+      expect(screen.getByText('No handoff rules yet.')).toBeInTheDocument();
+      expect(screen.queryByText(/Choose Hand off/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Show how it works' })).toBeNull();
+    });
+
+    it('Got it hides it for good and leaves a quiet way to open it again', async () => {
+      rules.witnessSummary.mockResolvedValue(none);
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'Got it' }));
+      expect(card()).toBeNull();
+      expect(localStorage.getItem('cs.walkthrough.dismissed')).toBe('1');
+      fireEvent.click(screen.getByRole('button', { name: 'Show how it works' }));
+      expect(card()).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(card()).toBeNull();
+    });
+
+    it('stays away when it cannot tell whether someone is here as a keyholder', async () => {
+      rules.witnessSummary.mockResolvedValue(none);
+      release.witnessCards.mockRejectedValue(new Error('offline'));
+      renderPage();
+      await screen.findByText('No handoff rules yet.');
+      expect(card()).toBeNull();
+    });
+
+    it('stays away once it was dismissed on an earlier visit', async () => {
+      localStorage.setItem('cs.walkthrough.dismissed', '1');
+      rules.witnessSummary.mockResolvedValue(none);
+      renderPage();
+      await screen.findByText('No handoff rules yet.');
+      expect(card()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Show how it works' })).toBeInTheDocument();
+    });
+
+    it('stays away when there are rules, or when keyholders are invited', async () => {
+      rules.witnessSummary.mockResolvedValue(none);
+      rules.listRules.mockResolvedValue([rule({})]);
+      rules.nameRuleTargets.mockResolvedValue(new Map([['r1', 'Estate']]));
+      const first = renderPage();
+      await screen.findByText('Estate');
+      expect(card()).toBeNull();
+      first.unmount();
+
+      rules.listRules.mockResolvedValue([]);
+      rules.witnessSummary.mockResolvedValue({ threshold: 2, accepted: 0, total: 1, acceptedUserIds: [] });
+      renderPage();
+      await screen.findByText('No handoff rules yet.');
+      expect(card()).toBeNull();
+    });
+
+    it('stays away for someone who is here as a keyholder or has something set aside for them', async () => {
+      rules.witnessSummary.mockResolvedValue(none);
+      rules.forMe.mockResolvedValue([{ id: 'n1', owner: { id: 'o', email: 'tom@x.co', displayName: null }, state: 'active', createdAt: '2026-10-12T12:00:00.000Z' }]);
+      const first = renderPage();
+      await screen.findByText('Something set aside for you');
+      expect(card()).toBeNull();
+      first.unmount();
+
+      rules.forMe.mockResolvedValue([]);
+      release.witnessCards.mockResolvedValue([{ owner: { id: 'o', email: 'anna@x.co', displayName: null }, open: null, closed: [] }]);
+      renderPage();
+      await screen.findByText('You are a keyholder for');
+      expect(card()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Show how it works' })).toBeInTheDocument();
+    });
+
+    it('is not shown when the lists failed to load', async () => {
+      rules.listRules.mockRejectedValue(new Error('offline'));
+      rules.witnessSummary.mockRejectedValue(new Error('offline'));
+      renderPage();
+      await screen.findByText('No handoff rules yet.');
+      expect(card()).toBeNull();
+    });
+  });
+
   it('shows For you rows for waiting and released rules, and the witnesses entry', async () => {
     rules.forMe.mockResolvedValue([
       { id: 'n1', owner: { id: 'o1', email: 'tom.becker@icloud.com', displayName: null }, state: 'active', createdAt: '2026-10-12T12:00:00.000Z' },
@@ -137,7 +222,7 @@ describe('DashboardPage', () => {
     expect(within(section).getByRole('link', { name: 'Read the notice from tom.becker@icloud.com' })).toHaveAttribute('href', '/notice/n1');
     expect(within(section).getByText('Mum has released something to you.')).toBeInTheDocument();
     expect(within(section).getByRole('link', { name: 'Open what Mum released' })).toHaveAttribute('href', '/shared');
-    expect(await screen.findByRole('link', { name: /Witnesses: 2 of 3, 2 accepted/ })).toHaveAttribute('href', '/settings/witnesses');
+    expect(await screen.findByRole('link', { name: /Keyholders: Any 2 of 2, 1 more invited/ })).toHaveAttribute('href', '/settings/witnesses');
   });
 
   it('draws no For you section when nothing is waiting', async () => {
@@ -163,7 +248,7 @@ describe('DashboardPage', () => {
       },
     ]);
     renderPage();
-    const witnessFor = await screen.findByRole('region', { name: 'You are a witness for' });
+    const witnessFor = await screen.findByRole('region', { name: 'You are a keyholder for' });
     expect(within(witnessFor).getByText('No release request is open.')).toBeInTheDocument();
     const notice = await screen.findByRole('status', { name: 'Release notice' });
     expect(within(notice).getByText('Your sign-in cancelled a release request.')).toBeInTheDocument();

@@ -75,7 +75,19 @@ describe('rule flows', () => {
   describe('the rule sheet (C3)', () => {
     it('names the item and its size or file count in the head', async () => {
       renderFlow(estate);
-      expect(await screen.findByText('Estate')).toBeInTheDocument();
+      expect(await screen.findByText(/Estate if you stop signing in/)).toBeInTheDocument();
+      expect(screen.getByText(/Folder · 7 files/)).toBeInTheDocument();
+    });
+
+    it('writes its one sentence from what is chosen: no recipient, a recipient, then a period', async () => {
+      contacts.lookupContact.mockResolvedValue(contact('daniel.hale@gmail.com'));
+      renderFlow(estate);
+      expect(await screen.findByText('The person you choose receives Estate if you stop signing in, or sooner if your keyholders agree.')).toBeInTheDocument();
+      await addRecipient('daniel.hale@gmail.com');
+      expect(screen.getByText('daniel.hale@gmail.com receives Estate if you stop signing in, or sooner if your keyholders agree.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '90 days' }));
+      expect(screen.getByText('daniel.hale@gmail.com receives Estate 90 days after you last sign in, or sooner if your keyholders agree.')).toBeInTheDocument();
+      expect(document.querySelector('[data-scene="timer"]')).not.toBeNull();
       expect(screen.getByText(/Folder · 7 files/)).toBeInTheDocument();
     });
 
@@ -119,17 +131,17 @@ describe('rule flows', () => {
       // 365 days from 14 Oct 2026 at noon UTC. The 90 % mark falls exactly on a UTC midnight, so the day shown
       // depends on the machine's zone; compute the expectation through the same formatter the sheet uses.
       const { first, second, final } = reminderDates(new Date('2026-10-14T12:00:00.000Z'), 365);
-      expect(await screen.findByText(/any 2 of your 3 witnesses agree/)).toBeInTheDocument();
-      expect(screen.getByText(`You will get reminders on ${formatDay(first)}, ${formatDay(second)} and ${formatDay(final)}.`, { exact: false })).toBeInTheDocument();
+      expect(await screen.findByText(/after you last sign in, or sooner if your keyholders agree/)).toBeInTheDocument();
+      expect(screen.getByText(`Reminders go out on ${formatDay(first)}, ${formatDay(second)} and ${formatDay(final)}.`, { exact: false })).toBeInTheDocument();
     });
 
-    it('blocks Review and says why when the witnesses are not ready', async () => {
+    it('blocks Review and says why when the keyholders are not ready', async () => {
       rules.witnessSummary.mockResolvedValue({ threshold: 2, accepted: 1, total: 2, acceptedUserIds: ['w1'] });
       contacts.lookupContact.mockResolvedValue(contact('daniel.hale@gmail.com'));
       renderFlow(estate);
       await addRecipient('daniel.hale@gmail.com');
       fireEvent.click(screen.getByRole('button', { name: '1 year' }));
-      expect(await screen.findByText(/Your witnesses are not ready/)).toBeInTheDocument();
+      expect(await screen.findByText(/Your keyholders are not ready/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Review' })).toBeDisabled();
     });
 
@@ -169,7 +181,7 @@ describe('rule flows', () => {
       await toConfirmation();
       expect(
         await screen.findByRole('heading', {
-          name: 'On 14 Oct 2027, or sooner if your witnesses agree, daniel.hale@gmail.com and sam.hale@proton.me will receive Estate.',
+          name: 'On 14 Oct 2027, or sooner if your keyholders agree, daniel.hale@gmail.com and sam.hale@proton.me will receive Estate.',
         })
       ).toBeInTheDocument();
       expect(screen.getByText('You will be reminded before then. Signing in resets the clock.')).toBeInTheDocument();
@@ -203,7 +215,7 @@ describe('rule flows', () => {
     });
 
     it('stays on the confirmation and says so when the rule cannot be made', async () => {
-      rules.createRule.mockRejectedValue(new Error('Your witnesses are not ready.'));
+      rules.createRule.mockRejectedValue(new Error('Your keyholders are not ready.'));
       await toConfirmation();
       fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
       await waitFor(() => expect(useUIStore.getState().toasts.some((t) => t.type === 'error')).toBe(true));
@@ -230,7 +242,7 @@ describe('rule flows', () => {
     };
     const detail: FlowIntent = { kind: 'detail', itemName: 'Estate', rules: [rule], addTo: estate.kind === 'create' ? estate.item : undefined };
 
-    it('lists state, recipients, period, next date, last reset and the witness threshold', async () => {
+    it('lists state, recipients, period, next date, last reset and the keyholder threshold', async () => {
       renderFlow(detail);
       expect(await screen.findByText('Active')).toBeInTheDocument();
       expect(screen.getByText('daniel.hale@gmail.com and sam.hale@proton.me')).toBeInTheDocument();

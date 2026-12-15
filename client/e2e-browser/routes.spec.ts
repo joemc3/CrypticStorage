@@ -1,182 +1,14 @@
-import { test as base, expect, type Page, type Route, type TestInfo } from '@playwright/test';
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { FIXTURE_LINK_KEY_SEED, FIXTURE_PASSWORD } from './fixture-constants.ts';
+import { expect } from '@playwright/test';
+import {
+  annaPerson, fail, fx, linkFragment, mockVaultApi, names, ok, openRequest, quorum, seedSession, shot, test, vaultUser,
+} from './support.ts';
+import { FIXTURE_PASSWORD } from './fixture-constants.ts';
 
 /**
  * Loads every route, saves a screenshot of it and checks two things on each: nothing scrolls
  * sideways, and the console stays clean. Names: screenshots/<route>-<width>-<scheme>.png.
- * Every API request is mocked (fixtures/vault.json, made by make-fixture.mts), so no server runs.
+ * Every API request is mocked (see support.ts), so no server runs.
  */
-
-const here = dirname(fileURLToPath(import.meta.url));
-const fx = JSON.parse(readFileSync(join(here, 'fixtures', 'vault.json'), 'utf8'));
-const shotsDir = join(here, 'screenshots');
-
-if (fx.passwordSha256 !== createHash('sha256').update(FIXTURE_PASSWORD).digest('hex')) {
-  throw new Error('fixtures/vault.json does not match fixture-constants.ts. Re-run: node e2e-browser/make-fixture.mts');
-}
-const linkFragment = createHash('sha256').update(FIXTURE_LINK_KEY_SEED).digest().toString('base64url');
-
-// ---------------------------------------------------------------------------
-// Console and overflow checks
-// ---------------------------------------------------------------------------
-
-interface Watch {
-  /** Allow the "Failed to load resource" line for a request the test deliberately fails. */
-  allowFailure(urlPart: string): void;
-}
-
-const test = base.extend<{ watch: Watch }>({
-  watch: async ({ page }, use) => {
-    const problems: string[] = [];
-    const allowed: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() !== 'error') return;
-      const url = msg.location().url ?? '';
-      if (msg.text().startsWith('Failed to load resource') && allowed.some((a) => url.includes(a))) return;
-      problems.push(`console: ${msg.text()} ${url}`);
-    });
-    page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
-    await use({ allowFailure: (part) => allowed.push(part) });
-    expect(problems, 'console errors').toEqual([]);
-  },
-});
-
-function names(info: TestInfo) {
-  const { width, scheme } = info.project.metadata as { width: number; scheme: string };
-  return { width, scheme };
-}
-
-/** Screenshot the whole page and assert it does not scroll sideways. */
-async function shot(page: Page, info: TestInfo, route: string) {
-  // Let page fades, sheet slides and font swaps finish, so the picture shows the settled screen.
-  await page.evaluate(() => document.fonts.ready).catch(() => undefined);
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  await page.waitForTimeout(350);
-  const { width, scheme } = names(info);
-  const overflow = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
-  mkdirSync(shotsDir, { recursive: true });
-  await page.screenshot({ path: join(shotsDir, `${route}-${width}-${scheme}.png`), fullPage: true });
-  expect(overflow.scroll, `${route}: page is wider than the window`).toBeLessThanOrEqual(overflow.inner);
-}
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
-const ok = (data: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data }) });
-const fail = (status: number, message: string) => ({ status, contentType: 'application/json', body: JSON.stringify({ success: false, message }) });
-
-const witnessUser = (id: string, email: string, fp: string) => ({ id, email, displayName: null, publicKey: 'fixture', fingerprint: fp.repeat(64 / fp.length) });
-const witnessSet = {
-  threshold: 2,
-  minN: 2,
-  maxN: 7,
-  witnesses: [
-    { id: 'w1', status: 'accepted', invitedAt: '2026-09-04T00:00:00.000Z', respondedAt: '2026-09-04T00:00:00.000Z', user: witnessUser('u-w1', 'priya.n@outlook.com', '91c27f3a') },
-    { id: 'w2', status: 'accepted', invitedAt: '2026-09-05T00:00:00.000Z', respondedAt: '2026-09-05T00:00:00.000Z', user: witnessUser('u-w2', 'tom.becker@icloud.com', 'e0f73c61') },
-    { id: 'w3', status: 'invited', invitedAt: '2026-10-12T00:00:00.000Z', respondedAt: null, user: witnessUser('u-w3', 'lena.ortiz@gmail.com', 'd04c7718') },
-  ],
-};
-const witnessInvitations = {
-  invitations: [{ id: 'inv1', owner: { id: 'o1', email: 'r.okafor@gmail.com', displayName: null }, invitedAt: '2026-10-13T12:00:00.000Z' }],
-  serving: [] as unknown[],
-};
-
-// Quorum (slice C): the owners I serve, the release requests I can see, and the owner's own request history.
-const annaPerson = { id: 'o-anna', email: 'anna.lind@gmail.com', displayName: null };
-const openRequest = {
-  id: 'req-1', owner: annaPerson, openedBy: { id: 'u-jpark', email: 'j.park@outlook.com', displayName: null }, state: 'open', requiredVotes: 2,
-  openedAt: '2026-10-13T14:02:00.000Z', myVote: false,
-  votes: [{ witnessUserId: 'u-jpark', displayName: null, email: 'j.park@outlook.com', votedAt: '2026-10-13T14:02:00.000Z' }],
-  rules: [{ ruleId: 'r-a', sharesStale: false, state: 'active', recipients: [] }], myShares: [],
-};
-const quorum: { serving: unknown[]; requests: unknown[]; mine: unknown[] } = { serving: [], requests: [], mine: [] };
-function resetQuorum() {
-  quorum.serving = [];
-  quorum.requests = [];
-  quorum.mine = [];
-}
-
-const vaultUser = { ...fx.user, ...fx.vault };
-
-// Handoff rules: one active rule on the Estate folder, one released by timer on the deed, and one notice for me.
-const rulePeople = [
-  { userId: 'u-daniel', email: 'daniel.hale@gmail.com', displayName: null, notifiedAt: null },
-  { userId: 'u-sam', email: 'sam.hale@proton.me', displayName: null, notifiedAt: null },
-];
-const handoffRules = [
-  {
-    id: 'rule-estate', folderId: 'folder-estate', periodDays: 365, state: 'active', createdAt: '2026-10-03T12:00:00.000Z',
-    nextCheckInAt: '2027-10-14T12:00:00.000Z', warningAt: '2027-07-15T12:00:00.000Z', sharesStale: false, coverageGaps: 0, recipients: rulePeople,
-  },
-  {
-    id: 'rule-deed', fileId: 'file-deed', periodDays: 90, state: 'released_timer', createdAt: '2026-05-01T12:00:00.000Z',
-    nextCheckInAt: null, warningAt: null, sharesStale: false, coverageGaps: 0, recipients: rulePeople.slice(0, 1), releasedAt: '2026-10-10T12:00:00.000Z',
-  },
-];
-const handoffForMe = [{ id: 'notice-1', owner: { id: 'o-tom', email: 'tom.becker@icloud.com', displayName: null }, state: 'active', createdAt: '2026-10-12T12:00:00.000Z' }];
-const recipientSpki: string = fx.vault.publicKey;
-const recipientLookup = {
-  id: 'u-daniel',
-  email: 'daniel.hale@gmail.com',
-  publicKey: recipientSpki,
-  fingerprint: createHash('sha256').update(Buffer.from(recipientSpki, 'base64')).digest('hex'),
-  trust: null,
-};
-
-/** Every request the signed-in screens make. Anything else answers 404, which the console check catches. */
-async function mockVaultApi(page: Page) {
-  resetQuorum();
-  await page.route('**/api/**', async (route: Route) => {
-    const url = new URL(route.request().url());
-    const path = url.pathname.replace(/^.*?\/api/, '');
-    const method = route.request().method();
-    if (method === 'GET') {
-      if (path === '/users/profile') return route.fulfill(ok(fx.user));
-      if (path === '/storage/stats') return route.fulfill(ok(fx.stats));
-      if (path === '/files') {
-        const rows = fx.files[url.searchParams.get('folderId') ?? 'root'] ?? [];
-        return route.fulfill(ok(rows.map((f: { id: string }) => (f.id === 'file-deed' ? { ...f, shareCount: 1 } : f))));
-      }
-      if (path === '/handoff/rules') return route.fulfill(ok(handoffRules));
-      if (path === '/handoff/for-me') return route.fulfill(ok(handoffForMe));
-      if (path === '/users/public-key') return route.fulfill(ok(recipientLookup));
-      if (path === '/folders') return route.fulfill(ok(url.searchParams.get('parentId') ? [] : fx.folders));
-      if (path.startsWith('/folders/')) {
-        const folder = fx.folders.find((f: { id: string }) => path.endsWith(f.id));
-        return route.fulfill(ok(folder?.id === 'folder-estate' ? { ...folder, ruleIds: ['rule-estate'] } : folder));
-      }
-      if (path === '/witnesses') return route.fulfill(ok(witnessSet));
-      if (path === '/witnesses/invitations') return route.fulfill(ok({ ...witnessInvitations, serving: quorum.serving }));
-      if (path === '/handoff/requests') return route.fulfill(ok(quorum.requests));
-      if (path === '/handoff/requests/mine') return route.fulfill(ok(quorum.mine));
-      if (path === '/shares/with-me') return route.fulfill(ok(fx.sharedWithMe));
-      if (/^\/files\/[^/]+\/(shares|links)$/.test(path)) return route.fulfill(ok([]));
-      const one = path.match(/^\/files\/([^/]+)$/);
-      if (one) return route.fulfill(ok(Object.values<{ id: string }[]>(fx.files).flat().find((f) => f.id === one[1])));
-    }
-    if (method === 'POST' && path === '/handoff/requests') return route.fulfill(ok({ ...openRequest, openedBy: { id: 'u-me', email: fx.user.email, displayName: null }, votes: [] }));
-    if (method === 'POST' && /^\/contacts\/[^/]+\/seen$/.test(path)) return route.fulfill(ok({ fingerprint: recipientLookup.fingerprint, verifiedInPerson: false, firstSeenAt: '', lastSeenAt: '' }));
-    if (method === 'POST' && path === '/auth/refresh') return route.fulfill(ok({ accessToken: 'fixture-access', refreshToken: 'fixture-refresh', expiresIn: 900 }));
-    return route.fulfill(fail(404, `Unmocked ${method} ${path}`));
-  });
-}
-
-/** A saved, locked session: what a reload leaves behind. */
-async function seedSession(page: Page) {
-  await page.addInitScript(
-    ([tokens, user, vault]) => {
-      localStorage.setItem('cs.tokens', JSON.stringify(tokens));
-      localStorage.setItem('cs.user', JSON.stringify(user));
-      localStorage.setItem('cs.vault', JSON.stringify(vault));
-    },
-    [fx.tokens, fx.user, fx.vault] as const
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Public routes
@@ -244,7 +76,7 @@ test.describe('public routes', () => {
     const url = `/s/some-token#${linkFragment}`;
     await page.route('**/api/shares/public/some-token', (route) => route.fulfill(ok(fx.publicShare.info)));
     await page.goto(url);
-    await expect(page.getByText('Letter of wishes.pdf').first()).toBeVisible();
+    await expect(page.getByText('Recovery sheet.pdf').first()).toBeVisible();
     await shot(page, info, 'shared-link');
 
     await page.unroute('**/api/shares/public/some-token');
@@ -306,13 +138,13 @@ test('inside the safe: locked, dashboard, files, folder, shared, share dialog, s
   await shot(page, info, 'dashboard');
 
   await go('Files');
-  await expect(page.getByText('Estate').first()).toBeVisible();
+  await expect(page.getByText('Recovery codes').first()).toBeVisible();
   await expect(page.getByText('House deed scan.jpg').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'files');
 
-  await page.getByText('Estate', { exact: true }).first().click();
-  await expect(page.getByText('Property tax 2025.pdf').first()).toBeVisible();
+  await page.getByText('Recovery codes', { exact: true }).first().click();
+  await expect(page.getByText('Backup codes 2025.pdf').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'files-folder');
 
@@ -342,12 +174,12 @@ test('inside the safe: locked, dashboard, files, folder, shared, share dialog, s
     await expect(page.getByRole('group', { name: /^Key fingerprint/ })).toBeVisible();
     await shot(page, info, 'settings-fingerprint');
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: /^Witnesses/ }).click();
+    await page.getByRole('button', { name: /^Keyholders/ }).click();
   }
-  await expect(page.getByText('Any 2 of 3 can release what you marked. 2 accepted, 1 pending.').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Manage witnesses' }).click();
-  await expect(page.getByRole('heading', { name: 'Witnesses' })).toBeVisible();
-  await expect(page.getByText('lena.ortiz@gmail.com')).toBeVisible();
+  await expect(page.getByText('Any 2 of 2 can release what you marked. 1 more invited.').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Manage keyholders' }).click();
+  await expect(page.getByRole('heading', { name: 'Keyholders' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove lena.ortiz@gmail.com' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witnesses');
 
@@ -365,7 +197,7 @@ test('inside the safe: locked, dashboard, files, folder, shared, share dialog, s
     window.history.pushState({}, '', '/witness/inv1');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await expect(page.getByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a witness.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a keyholder.' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witness-invite');
 });
@@ -387,20 +219,20 @@ test('handoff rules: dashboard, rule detail, revoke, sheet, confirmation, folder
   const forYou = page.getByRole('region', { name: 'For you' });
   await expect(forYou.getByText('tom.becker@icloud.com has set something aside for you.')).toBeVisible();
   const rulesList = page.getByRole('region', { name: 'Handoff rules' });
-  await expect(rulesList.getByText('Estate', { exact: true })).toBeVisible();
+  await expect(rulesList.getByText('Recovery codes', { exact: true })).toBeVisible();
   await expect(rulesList.getByText('Released by timer')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Witnesses: 2 of 3, 2 accepted/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Keyholders: Any 2 of 2, 1 more invited/ })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'dashboard-handoff');
 
-  await rulesList.getByRole('button', { name: /Estate/ }).click();
+  await rulesList.getByRole('button', { name: /Recovery codes/ }).click();
   const detail = page.getByRole('dialog');
   await expect(detail.getByText('1 year without a sign-in')).toBeVisible();
-  await expect(detail.getByText('Any 2 of 3')).toBeVisible();
+  await expect(detail.getByText('Any 2 of 2, 1 more invited')).toBeVisible();
   await shot(page, info, 'rule-detail');
 
   await detail.getByRole('button', { name: 'Revoke this rule' }).click();
-  await expect(page.getByRole('heading', { name: 'daniel.hale@gmail.com and sam.hale@proton.me will no longer receive Estate.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'daniel.hale@gmail.com and sam.hale@proton.me will no longer receive Recovery codes.' })).toBeVisible();
   await shot(page, info, 'rule-revoke');
   await page.getByRole('button', { name: 'Keep the rule' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Revoke this rule' })).toBeVisible();
@@ -409,7 +241,7 @@ test('handoff rules: dashboard, rule detail, revoke, sheet, confirmation, folder
   await nav.getByRole('link', { name: 'Files', exact: true }).click();
   await expect(page.getByText('House deed scan.jpg').first()).toBeVisible();
   const rows = page.locator('ul[role="list"]');
-  await expect(rows.getByText('Handoff', { exact: true })).toHaveCount(1); // the Estate row only; its children do not repeat it
+  await expect(rows.getByText('Handoff', { exact: true })).toHaveCount(1); // the Recovery codes row only; its children do not repeat it
   await expect(rows.getByText('Shared', { exact: true })).toHaveCount(1);
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'files-markers');
@@ -424,15 +256,15 @@ test('handoff rules: dashboard, rule detail, revoke, sheet, confirmation, folder
   await sheet.getByRole('button', { name: 'Check key' }).click();
   await sheet.getByRole('button', { name: 'Add recipient' }).click();
   await sheet.getByRole('button', { name: '1 year' }).click();
-  await expect(sheet.getByText(/any 2 of your 2 witnesses agree/)).toBeVisible();
+  await expect(sheet.getByText('daniel.hale@gmail.com receives House deed scan.jpg 1 year after you last sign in, or sooner if your keyholders agree.')).toBeVisible();
   await shot(page, info, 'rule-sheet-filled');
   await sheet.getByRole('button', { name: 'Review' }).click();
-  await expect(page.getByRole('heading', { name: /^On \d+ \w+ \d{4}, or sooner if your witnesses agree, daniel\.hale@gmail\.com will receive House deed scan\.jpg\.$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^On \d+ \w+ \d{4}, or sooner if your keyholders agree, daniel\.hale@gmail\.com will receive House deed scan\.jpg\.$/ })).toBeVisible();
   await shot(page, info, 'rule-confirm');
   await page.getByRole('button', { name: 'Cancel' }).click();
 
-  await page.getByText('Estate', { exact: true }).first().click();
-  await expect(page.getByText('Property tax 2025.pdf').first()).toBeVisible();
+  await page.getByText('Recovery codes', { exact: true }).first().click();
+  await expect(page.getByText('Backup codes 2025.pdf').first()).toBeVisible();
   await expect(page.getByText(/^Handed off to daniel\.hale@gmail\.com and sam\.hale@proton\.me on 14 Oct 2027 · Active$/)).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'files-folder-handoff');
@@ -461,26 +293,26 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
   await page.getByRole('button', { name: 'Unlock' }).click();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 });
 
-  const section = page.getByRole('region', { name: 'You are a witness for' });
+  const section = page.getByRole('region', { name: 'You are a keyholder for' });
   await expect(section.getByText('No release request is open.')).toBeVisible();
-  await expect(section.getByText('You cannot read their items. You can, with others, release them to the people they chose.')).toBeVisible();
+  await expect(section.getByText("With other keyholders, you can release their items to the people they chose.")).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witness-for-none');
 
   await section.getByRole('button', { name: 'Open a release request' }).click();
-  await expect(page.getByText('Witness · open a release request')).toBeVisible();
+  await expect(page.getByText('Keyholder · open a release request')).toBeVisible();
   await expect(page.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeVisible();
-  await expect(page.getByText('anna.lind@gmail.com and the other witnesses will be told. If anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
+  await expect(page.getByText('Asking is not a vote: it is released once enough keyholders have voted. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
   await shot(page, info, 'release-open');
   await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(page.getByText('Witness · open a release request')).toBeHidden();
+  await expect(page.getByText('Keyholder · open a release request')).toBeHidden();
 
   // The request now exists: the dashboard reloads it from the list.
   quorum.requests = [openRequest];
   await page.reload();
   await page.getByLabel('Password').fill(FIXTURE_PASSWORD);
   await page.getByRole('button', { name: 'Unlock' }).click();
-  const open = page.getByRole('region', { name: 'You are a witness for' });
+  const open = page.getByRole('region', { name: 'You are a keyholder for' });
   await expect(open.getByText(/^Opened by j\.park@outlook\.com · \d+ Oct, \d\d:\d\d$/)).toBeVisible();
   await expect(open.getByText('1 of 2 votes')).toBeVisible();
   await expect(open.getByText('If anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
@@ -488,13 +320,13 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
   await shot(page, info, 'witness-for-open');
 
   await open.getByRole('button', { name: 'Add your vote' }).click();
-  await expect(page.getByText('Witness · vote 2 of 2')).toBeVisible();
+  await expect(page.getByText('Keyholder · vote 2 of 2')).toBeVisible();
   await expect(page.getByRole('heading', { name: "Add your vote to release anna.lind@gmail.com's items." })).toBeVisible();
-  await expect(page.getByText("Once 2 votes are in, the items go to the people anna.lind@gmail.com chose. This cannot be undone.")).toBeVisible();
+  await expect(page.getByText("Once 2 votes are in, what anna.lind@gmail.com marked goes to the people they chose. This cannot be undone.")).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add my vote' })).toBeVisible();
   await shot(page, info, 'release-vote');
   await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(page.getByText('Witness · vote 2 of 2')).toBeHidden();
+  await expect(page.getByText('Keyholder · vote 2 of 2')).toBeHidden();
 });
 
 test('quorum, owner side: the release notice after a sign-in cancelled a request', async ({ page, watch: _ }, info) => {
@@ -519,7 +351,7 @@ test('quorum, owner side: the release notice after a sign-in cancelled a request
   await expect(notice.getByText('Your sign-in cancelled a release request.')).toBeVisible();
   await expect(notice.getByText('tom.becker@icloud.com opened a release request', { exact: false })).toBeVisible();
   await expect(notice.getByText('tom.becker@icloud.com voted', { exact: false })).toBeVisible();
-  await expect(notice.getByText(/^Your sign-in cancelled a release request · .+\. Your witnesses have been told\. Nothing was released\.$/)).toBeVisible();
+  await expect(notice.getByText(/^Your sign-in cancelled a release request · .+\. Your keyholders have been told\. Nothing was released\.$/)).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'release-notice');
 

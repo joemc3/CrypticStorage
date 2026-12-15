@@ -29,7 +29,7 @@ const renderSection = (cards: WitnessCard[], handlers = { onOpen: vi.fn(), onVot
   return handlers;
 };
 
-describe('You are a witness for', () => {
+describe('You are a keyholder for', () => {
   it('draws nothing for someone who serves nobody', () => {
     const { container } = render(<WitnessForSection cards={[]} onOpen={() => {}} onVote={() => {}} />);
     expect(container).toBeEmptyDOMElement();
@@ -37,7 +37,7 @@ describe('You are a witness for', () => {
 
   it('with no request: says so and offers to open one', () => {
     const { onOpen } = renderSection([{ owner, open: null, closed: [] }]);
-    expect(screen.getByText('You cannot read their items. You can, with others, release them to the people they chose.')).toBeInTheDocument();
+    expect(screen.getByText("With other keyholders, you can release their items to the people they chose.")).toBeInTheDocument();
     expect(screen.getByText('No release request is open.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open a release request' }));
     expect(onOpen).toHaveBeenCalledWith(owner);
@@ -56,10 +56,10 @@ describe('You are a witness for', () => {
     expect(onVote).toHaveBeenCalledWith(open);
   });
 
-  it('names an opener or voter whose account is gone as "A former witness"', () => {
+  it('names an opener or voter whose account is gone as "A former keyholder"', () => {
     renderSection([{ owner, open: request({ openedBy: null, votes: [{ witnessUserId: 'gone', displayName: null, email: null, votedAt: at(10, 13, 14, 2) }] }), closed: [] }]);
-    expect(screen.getByText('Opened by A former witness · 13 Oct, 14:02')).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Who has voted' })).getByText('A former witness')).toBeInTheDocument();
+    expect(screen.getByText('Opened by A former keyholder · 13 Oct, 14:02')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Who has voted' })).getByText('A former keyholder')).toBeInTheDocument();
   });
 
   it('hides Add your vote once I have voted, and shows me as You', () => {
@@ -105,9 +105,9 @@ describe('the two one-fact screens', () => {
   it('open: the verbatim sentences, a primary action, and Not now', async () => {
     release.openRequest.mockResolvedValue(request());
     const { onClose, onChanged } = renderFlow({ kind: 'open', owner });
-    expect(screen.getByText('Witness · open a release request')).toBeInTheDocument();
+    expect(screen.getByText('Keyholder · open a release request')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeInTheDocument();
-    expect(screen.getByText("anna.lind@gmail.com and the other witnesses will be told. If anna.lind@gmail.com signs in, the request is cancelled.")).toBeInTheDocument();
+    expect(screen.getByText("Asking is not a vote: it is released once enough keyholders have voted. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.")).toBeInTheDocument();
     const act = screen.getByRole('button', { name: 'Open the request' });
     expect(act.className).not.toMatch(/bg-danger/);
     fireEvent.click(act);
@@ -119,9 +119,9 @@ describe('the two one-fact screens', () => {
 
   it('vote: "vote 2 of 2", the verbatim sentences and the danger button', () => {
     renderFlow({ kind: 'vote', request: request() });
-    expect(screen.getByText('Witness · vote 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Keyholder · vote 2 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "Add your vote to release anna.lind@gmail.com's items." })).toBeInTheDocument();
-    expect(screen.getByText("Once 2 votes are in, the items go to the people anna.lind@gmail.com chose. This cannot be undone.")).toBeInTheDocument();
+    expect(screen.getByText("Once 2 votes are in, what anna.lind@gmail.com marked goes to the people they chose. This cannot be undone.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add my vote' }).className).toMatch(/bg-danger/);
     expect(screen.getByRole('button', { name: 'Not now' })).toBeInTheDocument();
   });
@@ -134,11 +134,25 @@ describe('the two one-fact screens', () => {
     expect(useUIStore.getState().toasts.some((t) => t.type === 'success' && t.message === 'Your vote is in. 2 of 3.')).toBe(true);
   });
 
+  it('says before the vote that a rule with out-of-date pieces is left out', () => {
+    const rule = request().rules[0];
+    renderFlow({ kind: 'vote', request: request({ rules: [rule, { ...rule, ruleId: 'r2', sharesStale: true }] }) });
+    expect(screen.getByText("Once 2 votes are in, what anna.lind@gmail.com marked goes to the people they chose, except 1 rule a vote can't release yet. This cannot be undone.")).toBeInTheDocument();
+  });
+
+  it('says so when a release could not cover every rule', async () => {
+    release.vote.mockResolvedValue({ ...request({ state: 'completed' }), awaitingRepair: ['r2'] });
+    renderFlow({ kind: 'vote', request: request() });
+    fireEvent.click(screen.getByRole('button', { name: 'Add my vote' }));
+    expect(await screen.findByRole('heading', { name: 'Part of what anna.lind@gmail.com marked has gone to the people they chose.' })).toBeInTheDocument();
+    expect(screen.getByText('1 rule could not be released by vote this time. It still goes out if its time runs out.')).toBeInTheDocument();
+  });
+
   it('a vote that completes the release shows a calm confirmation and stays until dismissed', async () => {
     release.vote.mockResolvedValue({ ...request({ state: 'completed' }), awaitingRepair: [] });
     const { onClose, onChanged } = renderFlow({ kind: 'vote', request: request() });
     fireEvent.click(screen.getByRole('button', { name: 'Add my vote' }));
-    expect(await screen.findByRole('heading', { name: 'The items have gone to the people anna.lind@gmail.com chose.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'What anna.lind@gmail.com marked has gone to the people they chose.' })).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Add my vote' })).toBeNull();
@@ -183,17 +197,17 @@ describe('the owner\'s release notice', () => {
     expect(timeline()).toEqual([
       'j.park@outlook.com opened a release request · 14 Oct, 08:02',
       'Mia Ross voted · 14 Oct, 08:40',
-      'Your sign-in cancelled a release request · 14 Oct, 09:12. Your witnesses have been told. Nothing was released.',
+      'Your sign-in cancelled a release request · 14 Oct, 09:12. Your keyholders have been told. Nothing was released.',
     ]);
-    expect(screen.getByRole('link', { name: 'See your witnesses' })).toHaveAttribute('href', '/settings/witnesses');
+    expect(screen.getByRole('link', { name: 'See your keyholders' })).toHaveAttribute('href', '/settings/witnesses');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalled();
   });
 
-  it('names an opener or voter whose account is gone as "A former witness"', () => {
+  it('names an opener or voter whose account is gone as "A former keyholder"', () => {
     const [notice] = ownerNotices([ownerRequest({ openedBy: null, votes: [{ witnessUserId: 'w2', displayName: null, email: null, votedAt: at(10, 14, 8, 40) }] })], [], new Map(), now);
     show(notice);
-    expect(timeline().slice(0, 2)).toEqual(['A former witness opened a release request · 14 Oct, 08:02', 'A former witness voted · 14 Oct, 08:40']);
+    expect(timeline().slice(0, 2)).toEqual(['A former keyholder opened a release request · 14 Oct, 08:02', 'A former keyholder voted · 14 Oct, 08:40']);
   });
 
   it('an owner change ends with "Your change cancelled a release request"', () => {
@@ -222,13 +236,13 @@ describe('the owner\'s release notice', () => {
     });
     const [notice] = ownerNotices([done], [rule()], new Map([['r1', 'Estate']]), now);
     show(notice);
-    expect(screen.getByText('Estate was released by your witnesses.')).toBeInTheDocument();
+    expect(screen.getByText('Estate was released by your keyholders.')).toBeInTheDocument();
     expect(screen.getByText('It went to daniel.hale@gmail.com and sam.hale@proton.me.')).toBeInTheDocument();
     expect(timeline()).toEqual([
       'j.park@outlook.com opened a release request · 14 Oct, 08:02',
       'j.park@outlook.com voted · 14 Oct, 08:03',
       'Mia Ross voted · 14 Oct, 08:15',
-      'Your witnesses released your items · 14 Oct, 08:15. Your own copies are unchanged.',
+      'Your keyholders released your items · 14 Oct, 08:15. Your own copies are unchanged.',
     ]);
   });
 

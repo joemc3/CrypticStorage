@@ -79,10 +79,10 @@ describe('row markers and actions', () => {
 });
 
 describe('from-handoff marker', () => {
-  it('names the witnesses after a quorum release and leaves the timer wording alone', () => {
+  it('names the keyholders after a quorum release and leaves the timer wording alone', () => {
     const { rerender } = render(<FromHandoffMarker from="Tom" />);
     expect(screen.getByText('Handed off by Tom')).toBeInTheDocument();
     rerender(<FromHandoffMarker from="Tom" witnesses={2} />);
-    expect(screen.getByText('Handed off by Tom · released by 2 witnesses')).toBeInTheDocument();
+    expect(screen.getByText('Handed off by Tom · released by 2 keyholders')).toBeInTheDocument();
   });
 });

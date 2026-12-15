@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { OneFact } from '../common/OneFact';
 import { AuthLayout } from '../../layouts/AuthLayout';
+import { HowItWorks } from '../ideas/frame';
+import { KeyholderScene } from '../ideas/KeyholderScene';
 
 export const CONTRACT_PHRASE = 'I understand there is no way back';
 
@@ -26,7 +28,7 @@ export interface RegisterFormProps {
 
 type Step = 1 | 2 | 3 | 4 | 'form';
 
-const FACTS: Record<1 | 2 | 3, { fact: string; supporting: string }> = {
+const FACTS: Record<1 | 2, { fact: string; supporting: string }> = {
   1: {
     fact: 'There is no password reset.',
     supporting:
@@ -35,11 +37,6 @@ const FACTS: Record<1 | 2 | 3, { fact: string; supporting: string }> = {
   2: {
     fact: 'Your email address cannot be changed later.',
     supporting: 'Your email is part of how your keys are derived. Choose the one you will still have in ten years.',
-  },
-  3: {
-    fact: 'Your witnesses can release your items without you.',
-    supporting:
-      'You will choose them later. Any k of n of them, together, can hand your items to the people you name. Choose people you would trust with a key to your house.',
   },
 };
 
@@ -122,7 +119,27 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSubmit, onResend, 
     );
   }
 
-  if (step === 1 || step === 2 || step === 3) {
+  if (step === 3) {
+    // The picture and the advice sit under the fact; the action stays one thumb away on a phone.
+    return (
+      <OneFact
+        fact="Keyholders you choose later can, together, release your items without you."
+        action={{ label: 'I understand', onClick: () => go(4) }}
+        back={() => go(2)}
+      >
+        <div className="flex flex-col gap-3">
+          <KeyholderScene />
+          <HowItWorks>
+            <p>Choose people you would trust with a key to your house.</p>
+            <p>A keyholder keeps one piece of a key and can read nothing, unless they are also one of the people you send things to. Enough pieces together release what you marked, each thing to the person it is for. One alone can do nothing.</p>
+            <p>You choose them later, in Settings.</p>
+          </HowItWorks>
+        </div>
+      </OneFact>
+    );
+  }
+
+  if (step === 1 || step === 2) {
     const { fact, supporting } = FACTS[step];
     return (
       <OneFact

@@ -37,7 +37,7 @@ const user = {
   storageUsed: 40_000_000,
   storageLimit: 1_073_741_824,
   twoFactorEnabled: true,
-  displayName: 'Mara Hale',
+  displayName: 'Mara',
   lockAfterMinutes: 5,
   emailVerifiedAt: '2026-09-02T09:00:00.000Z',
   createdAt: '2026-09-02T09:00:00.000Z',
@@ -81,15 +81,15 @@ async function file(opts: { id: string; name: string; size: number; mimeType: st
 }
 
 const folders = [
-  await folder('folder-estate', 'Estate', '2026-09-10T10:00:00.000Z'),
+  await folder('folder-codes', 'Recovery codes', '2026-09-10T10:00:00.000Z'),
   await folder('folder-receipts', 'Receipts', '2026-09-12T10:00:00.000Z'),
 ];
 const rootFiles = [
   await file({ id: 'file-deed', name: 'House deed scan.jpg', size: 2_400_000, mimeType: 'image/jpeg', createdAt: '2026-10-01T10:00:00.000Z' }),
-  await file({ id: 'file-seed', name: 'Seed phrase, cold wallet.txt', size: 412, mimeType: 'text/plain', createdAt: '2026-09-28T10:00:00.000Z' }),
+  await file({ id: 'file-seed', name: 'Wallet seed.txt', size: 412, mimeType: 'text/plain', createdAt: '2026-09-28T10:00:00.000Z' }),
 ];
-const estateFiles = [
-  await file({ id: 'file-tax', name: 'Property tax 2025.pdf', size: 184_000, mimeType: 'application/pdf', folderId: 'folder-estate', createdAt: '2026-10-05T10:00:00.000Z' }),
+const codesFiles = [
+  await file({ id: 'file-tax', name: 'Backup codes 2025.pdf', size: 184_000, mimeType: 'application/pdf', folderId: 'folder-codes', createdAt: '2026-10-05T10:00:00.000Z' }),
 ];
 const sharedWithMe = [
   {
@@ -102,7 +102,7 @@ const sharedWithMe = [
 
 // A public link: its key (in the URL fragment, never on the server) is derived from a constant.
 const linkKey = await CryptoService.importAesKey(createHash('sha256').update(FIXTURE_LINK_KEY_SEED).digest());
-const linkName = await CryptoService.encryptString('Letter of wishes.pdf', linkKey);
+const linkName = await CryptoService.encryptString('Recovery sheet.pdf', linkKey);
 const publicShare = {
   info: {
     token: 'some-token',
@@ -126,7 +126,7 @@ const out = {
   vault,
   stats: { used: user.storageUsed, limit: user.storageLimit, fileCount: 3, folderCount: 2 },
   folders,
-  files: { root: rootFiles, 'folder-estate': estateFiles },
+  files: { root: rootFiles, 'folder-codes': codesFiles },
   sharedWithMe,
   publicShare,
 };

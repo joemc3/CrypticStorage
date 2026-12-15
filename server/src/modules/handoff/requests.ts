@@ -22,7 +22,7 @@ const person = { id: true, email: true, displayName: true } as const;
 const name = (p: { email: string; displayName: string | null }) => p.displayName ?? p.email;
 
 const conflict = (message: string, code: string) => new AppError(409, message, code);
-const notAWitness = () => new ForbiddenError('You are not a witness for this person', 'NOT_A_WITNESS');
+const notAWitness = () => new ForbiddenError('You are not a keyholder for this person', 'NOT_A_WITNESS');
 const nothingToRelease = () => new BadRequestError('There is nothing to release', undefined, 'NOTHING_TO_RELEASE');
 
 /** Mail never throws into the request path. */
@@ -184,7 +184,7 @@ export async function openRequest(userId: string, ownerId: string, req: Request)
       if (!(await isAcceptedWitness(tx, ownerId, userId))) throw notAWitness();
       if ((await tx.handoffRule.count({ where: { ownerId, state: { in: [...OPEN_RULE_STATES] } } })) === 0) throw nothingToRelease();
       if ((await tx.witness.count({ where: { ownerId, status: 'accepted' } })) < k) {
-        throw new BadRequestError('There are fewer accepted witnesses than the threshold', undefined, 'WITNESSES_NOT_READY');
+        throw new BadRequestError('There are fewer accepted keyholders than the threshold', undefined, 'WITNESSES_NOT_READY');
       }
       return tx.releaseRequest.create({ data: { ownerId, openedByUserId: userId, requiredVotes: k } });
     });

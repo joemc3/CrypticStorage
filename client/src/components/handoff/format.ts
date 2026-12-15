@@ -47,7 +47,16 @@ export type Person = { email: string; displayName?: string | null };
 export const personName = (p: Person) => p.displayName || p.email;
 /** A release-request opener or voter: null, or no email, means their account no longer exists. */
 export const witnessName = (p: { email: string | null; displayName?: string | null } | null) =>
-  p?.email ? p.displayName || p.email : 'A former witness';
+  p?.email ? p.displayName || p.email : 'A former keyholder';
+/**
+ * The keyholders' count as a person reads it. Only accepted keyholders hold a piece, so only they are counted;
+ * invited ones are named as "more invited". Fewer accepted than the threshold (or than 2) is not ready.
+ */
+export function quorumLine({ threshold, accepted, pending }: { threshold: number; accepted: number; pending: number }): string {
+  const needed = Math.max(2, threshold);
+  if (accepted < needed) return `Not ready: ${accepted} of ${needed} accepted`;
+  return pending > 0 ? `Any ${threshold} of ${accepted}, ${pending} more invited` : `Any ${threshold} of ${accepted}`;
+}
 export const recipientNames = (rule: Pick<HandoffRule, 'recipients'>) => joinNames(rule.recipients.map(personName));
 
 /** The same "75 / 90 / 95 %" dates the server's reminders use, from a start date and a period. */
@@ -66,7 +75,7 @@ export const stateLabel: Record<HandoffRule['state'], string> = {
   active: 'Active',
   warning: 'Warning',
   released_timer: 'Released by timer',
-  released_quorum: 'Released by witnesses',
+  released_quorum: 'Released by keyholders',
   revoked: 'Revoked',
 };
 

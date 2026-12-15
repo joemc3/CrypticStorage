@@ -132,7 +132,7 @@ export async function setThreshold(ownerId: string, k: number, req: Request) {
     const n = await setSize(ownerId, tx);
     const upper = Math.min(n, env.WITNESS_MAX_N);
     if (k < MIN_K || k > upper) {
-      throw new BadRequestError(`The threshold must be between ${MIN_K} and the number of witnesses (${n}), at most ${env.WITNESS_MAX_N}`);
+      throw new BadRequestError(`The threshold must be between ${MIN_K} and the number of keyholders (${n}), at most ${env.WITNESS_MAX_N}`);
     }
     await tx.user.update({ where: { id: ownerId }, data: { witnessThreshold: k } });
     return n;
@@ -145,16 +145,16 @@ export async function invite(ownerId: string, rawEmail: string, req: Request) {
   const target = await prisma.user.findUnique({ where: { email: rawEmail } });
   // Same answer for "no account" and "not verified", so nothing is learned beyond what sharing already shows.
   if (!target || !target.emailVerifiedAt) throw new AppError(404, 'No verified account with that email', 'NO_ACCOUNT');
-  if (target.id === ownerId) throw new BadRequestError('You cannot be your own witness');
+  if (target.id === ownerId) throw new BadRequestError('You cannot be your own keyholder');
 
   const existing = await prisma.witness.findUnique({
     where: { ownerId_witnessUserId: { ownerId, witnessUserId: target.id } },
   });
   if (existing && (existing.status === 'invited' || existing.status === 'accepted')) {
-    throw new ConflictError('This person is already one of your witnesses');
+    throw new ConflictError('This person is already one of your keyholders');
   }
   const active = await setSize(ownerId);
-  if (active >= env.WITNESS_MAX_N) throw new BadRequestError(`You can have at most ${env.WITNESS_MAX_N} witnesses`);
+  if (active >= env.WITNESS_MAX_N) throw new BadRequestError(`You can have at most ${env.WITNESS_MAX_N} keyholders`);
 
   const now = new Date();
   const { row, cancelled } = await prisma.$transaction(async (tx) => {
@@ -190,7 +190,7 @@ async function sendInvitation(ownerId: string, witnessId: string, to: string): P
 /** Send an invited witness their invitation again. Owner only; invited rows only. */
 export async function resend(ownerId: string, id: string, req: Request) {
   const row = await prisma.witness.findFirst({ where: { id, ownerId }, include: withWitness });
-  if (!row || row.status === 'removed') throw new NotFoundError('Witness not found');
+  if (!row || row.status === 'removed') throw new NotFoundError('Keyholder not found');
   if (row.status !== 'invited') throw new ConflictError('Only a pending invitation can be sent again');
   if (!(await sendInvitation(ownerId, row.id, row.witness.email))) {
     throw new AppError(502, 'The invitation could not be sent. Try again later.', 'MAIL_FAILED');
@@ -201,11 +201,11 @@ export async function resend(ownerId: string, id: string, req: Request) {
 
 export async function remove(ownerId: string, id: string, req: Request) {
   const row = await prisma.witness.findFirst({ where: { id, ownerId, status: { not: 'removed' } } });
-  if (!row) throw new NotFoundError('Witness not found');
+  if (!row) throw new NotFoundError('Keyholder not found');
   // The removal, the refit k and the stale flag commit together.
   const { result: next, rules: activeRules } = await changeSet(ownerId, true, async (tx) => {
     const res = await tx.witness.updateMany({ where: { id, ownerId, status: { not: 'removed' } }, data: { status: 'removed', respondedAt: new Date() } });
-    if (res.count === 0) throw new NotFoundError('Witness not found');
+    if (res.count === 0) throw new NotFoundError('Keyholder not found');
     return refitThresholdTx(tx, ownerId);
   });
   audit(req, { userId: ownerId, action: 'witness.remove', resourceType: 'witness', resourceId: id });

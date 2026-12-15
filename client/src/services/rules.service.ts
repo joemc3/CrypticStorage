@@ -53,7 +53,7 @@ export interface ReleasedItems {
 export class WitnessKeyChangedError extends Error {
   constructor(public readonly email: string) {
     super(
-      `The key for your witness ${email} has changed since you last trusted it. Nothing was saved. Compare the fingerprint with them in person and mark it verified, then try again.`
+      `The key for your keyholder ${email} has changed since you last trusted it. Nothing was saved. Compare the fingerprint with them in person and mark it verified, then try again.`
     );
     this.name = 'WitnessKeyChangedError';
   }
@@ -62,7 +62,7 @@ export class WitnessKeyChangedError extends Error {
 /** The server's code when the threshold moved between reading the witness set and sending the split. */
 const THRESHOLD_CHANGED = 'THRESHOLD_CHANGED';
 
-export const WITNESS_NOT_READY = 'Your witnesses are not ready. At least two must have accepted, and at least as many as your threshold.';
+export const WITNESS_NOT_READY = 'Your keyholders are not ready. At least two must have accepted, and at least as many as your threshold.';
 
 const MIN_WITNESSES = 2;
 

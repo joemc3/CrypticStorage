@@ -4,7 +4,7 @@ import { Button } from '../common/Button';
 import { StateBadge } from '../common/StateBadge';
 import type { HandoffRule } from '../../services/api.service';
 import { isOpen, type WitnessSummary } from '../../services/rules.service';
-import { badgeState, formatDay, lastResetOf, periodLabel, recipientNames, stateLabel } from './format';
+import { badgeState, formatDay, lastResetOf, periodLabel, quorumLine, recipientNames, stateLabel } from './format';
 
 export interface RuleDetailProps {
   isOpen: boolean;
@@ -47,7 +47,7 @@ export const RuleDetail: React.FC<RuleDetailProps> = ({ isOpen: open, onClose, i
               {live && rule.nextCheckInAt && <Row term="Next date">{formatDay(rule.nextCheckInAt)}</Row>}
               {!live && rule.releasedAt && <Row term="Released">{formatDay(rule.releasedAt)}</Row>}
               {live && reset && <Row term="Clock last reset">{sameDay(reset, new Date()) ? 'Today, by your sign-in' : formatDay(reset)}</Row>}
-              {witnesses && <Row term="Or by witnesses">Any {witnesses.threshold} of {witnesses.total}</Row>}
+              {witnesses && <Row term="Or by keyholders">{quorumLine({ threshold: witnesses.threshold, accepted: witnesses.accepted, pending: witnesses.total - witnesses.accepted })}</Row>}
             </dl>
             {live && (
               <div>
@@ -60,11 +60,10 @@ export const RuleDetail: React.FC<RuleDetailProps> = ({ isOpen: open, onClose, i
         );
       })}
       {onAddAnother && (
-        <div className="flex flex-col items-start gap-1.5">
+        <div className="flex flex-col items-start">
           <Button variant="secondary" onClick={onAddAnother}>
             Add another rule
           </Button>
-          <p className="text-[13px] leading-[18px] text-ink-3">Different rules can send this item to different people.</p>
         </div>
       )}
     </div>

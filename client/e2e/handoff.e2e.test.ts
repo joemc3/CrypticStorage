@@ -191,7 +191,7 @@ describe('handoff: quorum', () => {
     const request = await ReleaseService.openRequest(c.ids[c.owner]!);
     expect(request.requiredVotes).toBe(2);
     const ownerSubjects = (await mailTo(c.owner)).map((m) => m.subject);
-    expect(ownerSubjects).toContain('A witness asked to release your items');
+    expect(ownerSubjects).toContain('A keyholder asked to release your items');
     for (const w of [c.w[1]!, c.w[2]!]) {
       expect((await mailTo(w)).some((m) => /asked to release .*'s items/.test(m.subject))).toBe(true);
     }
@@ -205,7 +205,7 @@ describe('handoff: quorum', () => {
     expect(second.state).not.toBe('open');
 
     const ownerMail = await mailTo(c.owner);
-    expect(ownerMail.map((m) => m.subject)).toContain('Your witnesses released your items');
+    expect(ownerMail.map((m) => m.subject)).toContain('Your keyholders released your items');
     noNames(ownerMail, files);
 
     await expectReceived(c, files, 'quorum');

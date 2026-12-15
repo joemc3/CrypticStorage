@@ -152,7 +152,7 @@ describe('rules.service', () => {
       const post = vi.spyOn(ApiService, 'createHandoffRule');
       await expect(
         Rules.createRule({ target: { fileId: 'x' }, recipients: [{ userId: 'rec', publicKey: 'k' }], periodDays: 30 })
-      ).rejects.toThrow(/witness/i);
+      ).rejects.toThrow(/keyholder/i);
       expect(post).not.toHaveBeenCalled();
     });
 
@@ -192,7 +192,7 @@ describe('rules.service', () => {
       vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(setOf(3, [await witness('wa', 'accepted'), await witness('wb', 'accepted')]));
       await expect(
         Rules.createRule({ target: { fileId: 'x' }, recipients: [{ userId: 'rec', publicKey: 'k' }], periodDays: 30 })
-      ).rejects.toThrow(/witness/i);
+      ).rejects.toThrow(/keyholder/i);
     });
   });
 

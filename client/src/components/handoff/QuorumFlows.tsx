@@ -23,7 +23,8 @@ export const QuorumFlows: React.FC<{ intent: QuorumIntent | null; onClose: () =>
 const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () => void }> = ({ intent, onClose, onChanged }) => {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  // How many rules the release could not cover, once it is done.
+  const [left, setLeft] = useState<number | null>(null);
   const owner = intent.kind === 'open' ? intent.owner : intent.request.owner;
   const name = personName(owner);
 
@@ -32,7 +33,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     setBusy(true);
     try {
       await openRequest(intent.owner.id);
-      toast.success('The request is open.', `${name} and the other witnesses have been told.`);
+      toast.success('The request is open.', `${name} and the other keyholders have been told. Asking is not a vote: add yours if you agree.`);
       onChanged();
       onClose();
     } catch (error) {
@@ -48,7 +49,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
       const result = await vote(intent.request);
       onChanged();
       if (result.state === 'completed') {
-        setDone(true);
+        setLeft(result.awaitingRepair.length);
         setBusy(false);
         return;
       }
@@ -60,10 +61,14 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     }
   };
 
-  if (done) {
+  if (left !== null) {
     return (
       <FullScreen>
-        <OneFact fact={`The items have gone to the people ${name} chose.`} action={{ label: 'Back to the dashboard', onClick: onClose }} />
+        <OneFact
+          fact={left === 0 ? `What ${name} marked has gone to the people they chose.` : `Part of what ${name} marked has gone to the people they chose.`}
+          supporting={left === 0 ? undefined : `${left} ${left === 1 ? 'rule' : 'rules'} could not be released by vote this time. ${left === 1 ? 'It still goes out if its' : 'They still go out if their'} time runs out.`}
+          action={{ label: 'Back to the dashboard', onClick: onClose }}
+        />
       </FullScreen>
     );
   }
@@ -72,9 +77,9 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     return (
       <FullScreen>
         <OneFact
-          eyebrow="Witness · open a release request"
+          eyebrow="Keyholder · open a release request"
           fact={`You are asking to release ${name}'s items now.`}
-          supporting={`${name} and the other witnesses will be told. If ${name} signs in, the request is cancelled.`}
+          supporting={`Asking is not a vote: it is released once enough keyholders have voted. ${name} and the others are told; if ${name} signs in, the request is cancelled.`}
           action={{ label: 'Open the request', onClick: () => void open(), disabled: busy }}
           back={onClose}
           backLabel="Not now"
@@ -85,12 +90,14 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
   }
 
   const { request } = intent;
+  // Rules whose pieces are out of date are skipped by the vote; say so before it is cast.
+  const skipped = request.rules.filter((r) => r.sharesStale).length;
   return (
     <FullScreen>
       <OneFact
-        eyebrow={`Witness · vote ${request.votes.length + 1} of ${request.requiredVotes}`}
+        eyebrow={`Keyholder · vote ${request.votes.length + 1} of ${request.requiredVotes}`}
         fact={`Add your vote to release ${name}'s items.`}
-        supporting={`Once ${request.requiredVotes} votes are in, the items go to the people ${name} chose. This cannot be undone.`}
+        supporting={`Once ${request.requiredVotes} votes are in, what ${name} marked goes to the people they chose${skipped ? `, except ${skipped} ${skipped === 1 ? 'rule' : 'rules'} a vote can't release yet` : ''}. This cannot be undone.`}
         action={{ label: 'Add my vote', onClick: () => void addVote(), disabled: busy, danger: true }}
         back={onClose}
         backLabel="Not now"

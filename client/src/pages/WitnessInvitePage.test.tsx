@@ -29,7 +29,7 @@ describe('WitnessInvitePage', () => {
     const accept = vi.spyOn(ApiService, 'acceptWitnessInvitation').mockResolvedValue({} as never);
     renderAt('inv1');
     expect(await screen.findByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a keyholder.' })).toBeInTheDocument();
-    expect(screen.getByText("You would keep one piece of a key. Alone it opens nothing; enough together pass r.okafor@gmail.com's things on.")).toBeInTheDocument();
+    expect(screen.getByText("You'd keep one piece of a key. Alone it opens nothing; enough together release r.okafor@gmail.com's things to whoever r.okafor@gmail.com chose.")).toBeInTheDocument();
     expect(document.querySelector('[data-scene="keyholder"]')).not.toBeNull();
     expect(screen.getByText("You can't read their items unless you are also a recipient.")).toBeInTheDocument();
     expect(screen.getByText('Keyholder invitation · 13 Oct 2026')).toBeInTheDocument();

@@ -76,7 +76,7 @@ const WitnessInvitePage: React.FC = () => {
       <OneFact
         eyebrow={`Keyholder invitation · ${formatDate(invitedAt)}`}
         fact={`${ownerName} is asking you to be a keyholder.`}
-        supporting={`You would keep one piece of a key. Alone it opens nothing; enough together pass ${ownerName}'s things on.`}
+        supporting={`You'd keep one piece of a key. Alone it opens nothing; enough together release ${ownerName}'s things to whoever ${ownerName} chose.`}
         action={{ label: 'Accept the duty', onClick: () => void respond('accept', ownerName), disabled: busy }}
         back={() => void respond('decline', ownerName)}
         backLabel="Decline"

@@ -207,7 +207,7 @@ test('invitation: the keyholder picture from the invited side', async ({ page, w
   await unlock(page);
   await inside(page, '/witness/inv1');
   await expect(page.getByRole('heading', { name: 'Mara is asking you to be a keyholder.' })).toBeVisible();
-  await expect(page.getByText("You would keep one piece of a key. Alone it opens nothing; enough together pass Mara's things on.")).toBeVisible();
+  await expect(page.getByText("You'd keep one piece of a key. Alone it opens nothing; enough together release Mara's things to whoever Mara chose.")).toBeVisible();
   await play(page, info, 'invitation', 'keyholder');
 });
 
@@ -217,13 +217,13 @@ test('rule sheet with a recipient and 90 days: the timer picture', async ({ page
   await mockVaultApi(page, { ...neutral(keyholders([['Ana', 'accepted'], ['Ben', 'accepted'], ['Cy', 'accepted']])), recipient: { id: 'u-sam', email: 'sam@example.com' } });
   await unlock(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Files', exact: true }).click();
-  await page.getByRole('button', { name: 'Actions for House deed scan.jpg' }).click();
+  await page.getByRole('button', { name: 'Actions for Wallet seed.txt' }).click();
   await page.getByRole('menuitem', { name: 'Hand off…' }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('Add a recipient by email').fill('sam@example.com');
   await sheet.getByRole('button', { name: 'Check key' }).click();
   await sheet.getByRole('button', { name: 'Add recipient' }).click();
   await sheet.getByRole('button', { name: '90 days' }).click();
-  await expect(sheet.getByText('sam@example.com receives House deed scan.jpg 90 days after you last sign in, or sooner if your keyholders agree.')).toBeVisible();
+  await expect(sheet.getByText('sam@example.com receives Wallet seed.txt 90 days after you last sign in, or sooner if your keyholders agree.')).toBeVisible();
   await play(page, info, 'rule-sheet', 'timer');
 });

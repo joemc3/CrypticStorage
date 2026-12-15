@@ -2,8 +2,8 @@
 project: CrypticStorage
 repo: https://github.com/joemc3/CrypticStorage
 journal_format: 1
-updated: 2026-12-12
-last_session: 2026-12-12
+updated: 2026-12-15
+last_session: 2026-12-15
 ---
 
 # CrypticStorage · project journal
@@ -18,16 +18,17 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 
 | Area | State |
 |---|---|
-| Server (Express, Prisma, Postgres) | 162 integration and unit tests on a real Postgres (jest total; each run has its own state file and a test server bound to 127.0.0.1, and the quorum file passed five runs in a row); migrations `stage2_contract_mail`, `handoff_a_witnesses`, `handoff_b_rules`, `handoff_c_quorum`; witnesses, contacts (trust on first use), rules, timer job with injectable clock, quorum requests and votes, cancel on owner activity |
-| Client (React, Vite) | 237 vitest tests in 38 files; Shamir and handoff crypto, witness, rules and release services; Witnesses page, rules screens, quorum witness and owner screens, Shared-with-me rows for released items; Playwright smoke 44 tests (11 specs at 4 projects) |
+| Server (Express, Prisma, Postgres) | 166 integration and unit tests on a real Postgres; migrations `stage2_contract_mail`, `handoff_a_witnesses`, `handoff_b_rules`, `handoff_c_quorum`; witnesses, contacts (trust on first use), rules, timer job with injectable clock, quorum requests and votes, cancel on owner activity |
+| Client (React, Vite) | 313 vitest tests in 43 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
 | End-to-end | 11 tests, runs in CI: the stage 1 flow (7) and `handoff.e2e.test.ts` (4: timer with injected clock, quorum with a late third vote refused, cancel on owner sign-in, repair after a witness is removed) |
 | Crypto | content format, KDF and key hierarchy unchanged; per-rule release key, Shamir over GF(2^8), SECURITY.md has a Handoff section |
 | Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end; `make check` runs what the four CI jobs run, locally, in about six minutes |
 | Design | applied and extended to the handoff screens; deviations in `docs/design/decisions.md`; the owner's screenshot review is pending |
-| Usability | first owner run (2026-10-19): too much text, the concepts (witness, k-of-n, timer) do not land, needs motion; not in a usable spot. Notes in `docs/notes/2026-10-19-usability-and-test-hosting.md` |
-| Sketches | `client/sketches/`, out of the production build and the Docker context: witness, "2 of 3" and timer in two versions each, plus a seven-scene walk-through of a release; every one passes the newcomer test. `make sketches` shows them; the page for the owner is `docs/design/sketches/README.md` |
+| Usability | the owner's first run (2026-10-19) found it too texty and the ideas lost. Reworked 2026-12-15 from the sketches: one sentence and a picture on each screen where an idea first appears, a walk-through on the landing page and the first dashboard visit. Newcomer-tested on the real screens. Page: `docs/design/built/README.md` |
+| Sketches | `client/sketches/`, out of the production build and the Docker context; now say keyholder, without the word switch. `make sketches` shows them |
 | Local mail | with `MAIL_DRIVER=log` nobody can complete email verification or open a witness invite: the log driver logs only the envelope and the outbox route is test-only |
-| Branch | `chore/check-target` (from `main` at 89b9409): `make check`, PR #12 open. `design/concept-sketches` (from `chore/check-target`): the sketches, a draft PR for the owner's reaction, not for merge |
+| Words | people read "keyholder"; code, API, database, addresses (`/settings/witnesses`, `/witness/:id`) and environment names keep `witness`. "Handoff" stays |
+| Branch | `feat/show-the-ideas` (from `main` at 2645ced, with `design/concept-sketches` merged in): the rework. PR #13, the sketches' draft, is left as it was |
 
 ## Next steps
 
@@ -38,11 +39,12 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 - [x] Implement the handoff, tasks 12 to 21, on `feat/handoff`.
 - [x] Open the PR for `feat/handoff` (#9, 2026-10-14), four CI jobs green.
 - [x] Owner reviewed and merged PR #9 (2026-10-15); `feat/handoff` deleted.
-- [ ] Owner merges the `make check` PR (`chore/check-target`).
-- [ ] Owner adds their further thoughts to `docs/notes/2026-10-19-usability-and-test-hosting.md` and answers its open questions (which VPS and subdomain, first testers, rework before or after a test deploy, plainer names).
+- [x] Owner merged the `make check` PR (#12, 2026-12-15).
+- [ ] Owner: which VPS and subdomain for a test deployment, and who tries it first (`docs/notes/2026-10-19-usability-and-test-hosting.md`).
 - [x] Concept sketches for witnesses, "2 of 3", the timer and a first-run walk-through, newcomer-tested (2026-12-12); draft PR from `design/concept-sketches`.
-- [ ] Owner reacts to the sketches (`docs/design/sketches/README.md`, or `make sketches`): which version of each, the plainer names, the four assumptions. The reaction is the brief for the rework.
-- [ ] Usability rework ahead of feature work: fewer words, animations that show witnesses, k-of-n and the timer, a first-run walk-through, built into the real screens from the chosen sketches.
+- [x] Owner reacted to the sketches (2026-12-15): keyholder, the rest "in general", any use and not only estate papers; "handoff" stays.
+- [x] Usability rework built into the real screens (2026-12-15).
+- [ ] Owner looks at the built screens (`docs/design/built/README.md`) and merges the PR; PR #13 can then be closed, its commits are in this branch.
 - [ ] Make local and test-deploy email work for verification and witness invites; the owner rejected both the full-body log driver and a verification-off switch, so decide it together with the test-hosting mail choice.
 - [ ] Test deployment on one of the owner's VPSs behind Pangolin (HTTPS is required for WebCrypto); no Supabase needed. Checklist in the notes file.
 - [x] Owner merged the `make tidy` PR (#10, 2026-10-15).
@@ -108,8 +110,19 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | 2026-12-12 | The measure of a sketch is a newcomer test: a fresh agent shown only the frames, its answers recorded word for word against the truth, at most three rounds | The owner's verdict was that newcomers will not get the ideas, so the lead's own opinion of a sketch is not evidence |
 | 2026-12-12 | Plainer names ("keyholder", "pass-on") exist only as a switch in the sketches; the product keeps "witness" and "handoff" | Renaming is the owner's open question |
 | 2026-10-14 | R45: the owner gets no mail for their own rule creation or revocation | Spec 7.2's "every state change is emailed" is read as changes that happen to the owner; a mail confirming one's own click is noise |
+| 2026-12-15 | "Keyholder" for "witness" everywhere a person reads; "handoff" stays | Owner's choice after the sketches. Code names, API, database and addresses are unchanged, so no migration and links already sent still work |
+| 2026-12-15 | One sentence per screen and a picture that plays once; prose folds under "How it works" | The owner's first run: too texty, and the ideas have to be shown. A loop would nag on a working screen |
+| 2026-12-15 | Pictures follow the product, not the sketch, where they differed | Asking is not a vote; a recipient is never told what a rule covers; only accepted keyholders count; a quorum releases everything marked |
 
 ## Session log
+
+### 2026-12-15 · owner's Mac, local session · The app shows the ideas: the sketches built into the real screens
+
+- **Done.** On `feat/show-the-ideas`: "keyholder" in every screen, email, server message, README, SECURITY and the sketches; four picture components (`client/src/components/ideas/`: keyholder, "2 of 3", timer, seven-scene walk-through) with a small shared kit; built into the landing page, sign-up step 3, the first dashboard visit, the Keyholders page, the invitation and the rule sheet; copy cut to one sentence per screen. The sketches' word switch and estate example are gone. No change to crypto, splitting, release rules, API behaviour or database.
+- **Corrected on the way.** Lines that counted invited keyholders as if they held a piece; the email that offered a keyholder "refuse", which does not exist; the request screens now say that asking is not a vote.
+- **Verified.** Server 166, client 313, Playwright 76. Newcomer test on the real screens: seven fresh readers in two rounds, every idea right in every set that shows it. `make check` and the review: see the pull request.
+- **Open.** A reader who saw only the rule sheet took the product for "a digital will"; nothing on that screen says so, the timer itself suggests it. `npm run lint` has no configuration, on `main` either.
+- **For the next session.** Screenshots of every phase: `FRAMES=<folder>` with `ideas.spec.ts`. A picture's phase is in `data-scene` and `data-phase`; wait on those, never on time. Session: https://claude.ai/code/session_01DhU51Ci8HZTw5mWhrWXr9M
 
 ### 2026-12-12 · local (Claude Code) · concept sketches: a witness, "2 of 3" and the timer shown with motion and few words
 

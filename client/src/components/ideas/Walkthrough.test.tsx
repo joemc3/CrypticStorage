@@ -17,7 +17,7 @@ const SENTENCES = [
   'Either way Sam gets them: when the clock runs out, or sooner if 2 of your 3 keyholders agree.',
 ];
 const NAMES = ['safe', 'pieces', 'checkin', 'quiet', 'confirm', 'open', 'either'];
-const THINGS = ['Wallet seed', 'Recovery codes', 'House deed'];
+const THINGS = ['Wallet seed', 'Recovery codes', 'Passport scan'];
 
 const scene = (c: HTMLElement) => c.querySelector('[data-scene="walkthrough"]') as HTMLElement;
 const phase = (c: HTMLElement) => scene(c).getAttribute('data-phase');

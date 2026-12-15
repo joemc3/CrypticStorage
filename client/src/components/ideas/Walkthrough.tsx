@@ -51,7 +51,7 @@ const LABELS = [
 
 /* ------------------------------------------------------------------------- drawings ---- */
 
-/** Three small drawings, one per kind of thing: a wallet, a page of codes, a house. */
+/** Three small drawings, one per kind of thing: a wallet, a page of codes, a passport. */
 const ThingIcon: React.FC<{ kind: number; className?: string }> = ({ kind, className = '' }) => (
   <svg width="16" height="16" viewBox="0 0 20 20" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {kind === 0 && (
@@ -66,7 +66,13 @@ const ThingIcon: React.FC<{ kind: number; className?: string }> = ({ kind, class
         <path d="M7 7h2M11 7h2M7 10.5h2M11 10.5h2M7 14h2M11 14h2" />
       </>
     )}
-    {kind === 2 && <path d="M2.5 9.5 10 3l7.5 6.5M4.5 8.5v8h11v-8M8.5 16.5v-4h3v4" />}
+    {kind === 2 && (
+      <>
+        <rect x="4" y="2.5" width="12" height="15" rx="2" />
+        <circle cx="10" cy="8.5" r="2.6" />
+        <path d="M7.5 14h5" />
+      </>
+    )}
   </svg>
 );
 

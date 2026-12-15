@@ -15,6 +15,6 @@ export const KEYHOLDERS: readonly Cast[] = [
   { name: 'Ben', initial: 'B' },
   { name: 'Cy', initial: 'C' },
 ];
-export const THINGS = ['Wallet seed', 'Recovery codes', 'House deed'] as const;
+export const THINGS = ['Wallet seed', 'Recovery codes', 'Passport scan'] as const;
 export const PERIOD_DAYS = 90;
 export const NEEDED = 2;

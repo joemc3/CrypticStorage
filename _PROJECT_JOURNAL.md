@@ -2,8 +2,8 @@
 project: CrypticStorage
 repo: https://github.com/joemc3/CrypticStorage
 journal_format: 1
-updated: 2026-10-19
-last_session: 2026-10-19
+updated: 2026-12-12
+last_session: 2026-12-12
 ---
 
 # CrypticStorage · project journal
@@ -22,11 +22,11 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | Client (React, Vite) | 237 vitest tests in 38 files; Shamir and handoff crypto, witness, rules and release services; Witnesses page, rules screens, quorum witness and owner screens, Shared-with-me rows for released items; Playwright smoke 44 tests (11 specs at 4 projects) |
 | End-to-end | 11 tests, runs in CI: the stage 1 flow (7) and `handoff.e2e.test.ts` (4: timer with injected clock, quorum with a late third vote refused, cancel on owner sign-in, repair after a witness is removed) |
 | Crypto | content format, KDF and key hierarchy unchanged; per-rule release key, Shamir over GF(2^8), SECURITY.md has a Handoff section |
-| Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end |
+| Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end; `make check` runs what the four CI jobs run, locally, in about six minutes |
 | Design | applied and extended to the handoff screens; deviations in `docs/design/decisions.md`; the owner's screenshot review is pending |
 | Usability | first owner run (2026-10-19): too much text, the concepts (witness, k-of-n, timer) do not land, needs motion; not in a usable spot. Notes in `docs/notes/2026-10-19-usability-and-test-hosting.md` |
 | Local mail | with `MAIL_DRIVER=log` nobody can complete email verification or open a witness invite: the log driver logs only the envelope and the outbox route is test-only |
-| Branch | `docs/usability-and-hosting-notes` (from `main` at 4f20c96), docs only, PR open |
+| Branch | `chore/check-target` (from `main` at 89b9409): `make check`, PR open |
 
 ## Next steps
 
@@ -37,6 +37,7 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 - [x] Implement the handoff, tasks 12 to 21, on `feat/handoff`.
 - [x] Open the PR for `feat/handoff` (#9, 2026-10-14), four CI jobs green.
 - [x] Owner reviewed and merged PR #9 (2026-10-15); `feat/handoff` deleted.
+- [ ] Owner merges the `make check` PR (`chore/check-target`).
 - [ ] Owner adds their further thoughts to `docs/notes/2026-10-19-usability-and-test-hosting.md` and answers its open questions (which VPS and subdomain, first testers, rework before or after a test deploy, plainer names).
 - [ ] Usability rework ahead of feature work: fewer words, animations that show witnesses, k-of-n and the timer, a first-run walk-through. Brainstorm and design pass first, no code until the owner signs off.
 - [ ] Make local and test-deploy email work for verification and witness invites; the owner rejected both the full-body log driver and a verification-off switch, so decide it together with the test-hosting mail choice.
@@ -99,9 +100,23 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | 2026-10-19 | Usability comes before the API follow-ups: the owner judged the app too texty and the concepts unexplained | A first-time visitor cannot tell what a witness or k-of-n is, so the remaining handoff polish would not be seen |
 | 2026-10-19 | No quick fix for local email verification: neither logging the full body nor a switch to turn verification off | Owner's call; to be decided together with how testers receive mail on a VPS deployment |
 | 2026-10-19 | A VPS test deployment stays on the self-contained stack (own Postgres, local storage), no Supabase | The stack has never used Supabase and needs no paid service; moving would mean rewriting auth and storage |
+| 2026-12-12 | `make check` is the project's check command: the four CI jobs locally, `CI=1`, `npm ci` in both halves, the Docker smoke as its own Compose project on port 3190 | The owner's gate and stop check need one command that says whether a commit is green; a separate project and port keep the everyday stack and its data out of reach |
 | 2026-10-14 | R45: the owner gets no mail for their own rule creation or revocation | Spec 7.2's "every state change is emailed" is read as changes that happen to the owner; a mail confirming one's own click is noise |
 
 ## Session log
+
+### 2026-12-12 · local (Claude Code) · `make check`: the four CI jobs in one local command
+
+Session: Claude Code, local checkout (https://claude.ai/code/session_01DhU51BHtjsSBxmkwehimqY) · Branch: `chore/check-target` from `main` at 89b9409 · Commits: 590e74a and the follow-ups on the branch · PR: see the branch
+
+**Did**
+- PR #11 (usability notes) was already merged on `main`, so this session started there.
+- Added `scripts/check.sh` and `make check`: server (npm ci, typecheck, tests, build), client (npm ci, typecheck, unit tests, production build, Playwright smoke), end to end, Docker build and health smoke; `CI=1`, stops at the first failure. The Docker step runs as Compose project `crypticstorage-check` on port 3190 from `.env.example` with throwaway secrets and removes its containers, volumes and images; `make tidy` also removes it if a run was killed. `CLAUDE.md` names it.
+- One fresh review of the diff; its findings (`.only` would pass locally without `CI=1`, no `npm ci`, the env not built the CI way, leftovers after a killed run, images piling up, the CLAUDE.md line overstating) were fixed.
+
+**Verified**: first run of `make check` passed in 340 s: server 166, client 239, Playwright 44, end to end 11, Docker smoke ok. The run after the review fixes is recorded on the PR.
+
+**Open**: owner merges the PR. Not fixed: two checks at once in two checkouts would clash on the fixed ports (one per checkout is already enforced by the owner's check lock); a `server/.env`, if one exists, is loaded by the tests.
 
 ### 2026-10-19 · local (Claude Code) · first owner run: not usable yet; notes on usability and VPS test hosting
 

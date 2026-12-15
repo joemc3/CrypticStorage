@@ -1,4 +1,4 @@
-.PHONY: help install typecheck test test-e2e build dev-db dev-api dev-web up down logs ps migrate clean tidy
+.PHONY: help install typecheck test test-e2e check build dev-db dev-api dev-web up down logs ps migrate clean tidy
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ test: ## Server integration tests (embedded Postgres) + client unit tests
 test-e2e: ## Real API + real client crypto, end to end
 	scripts/e2e.sh
 
+check: ## Everything the four CI jobs run, stopping at the first failure (needs make install and Docker)
+	scripts/check.sh
+
 build: ## Production builds of both halves
 	cd server && npm run build
 	cd client && npm run build
@@ -57,4 +60,5 @@ clean: ## Stop the stack and delete its volumes (destroys all data)
 
 tidy: ## End of session: stop the local stack (volumes kept); safe when already down
 	-docker compose down --remove-orphans
+	@docker compose ls -a -q | grep -qx crypticstorage-check && docker compose -p crypticstorage-check down -v --remove-orphans --rmi local || true
 	@docker compose ps --quiet | grep -q . && echo "tidy: containers still running" || echo "tidy: local stack is down"

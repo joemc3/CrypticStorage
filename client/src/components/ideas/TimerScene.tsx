@@ -123,7 +123,7 @@ const Status: React.FC<{ id: string; tone: Tone; children: React.ReactNode }> = 
 const trunc = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 const TRACK_Y = 118;
-const HEIGHT = 250;
+const HEIGHT = 272;
 /** Where the two people and their copies stand, from the picture's edge. */
 /** Width to lay out for when nothing can be measured (tests have no layout). */
 const FALLBACK_WIDTH = 288;

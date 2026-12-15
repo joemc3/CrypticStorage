@@ -103,7 +103,7 @@ describe('SettingsPage: Witnesses', () => {
   it('summarises the set in one line', async () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue({ threshold: 2, minN: 2, maxN: 7, witnesses: [w('a', 'accepted'), w('b', 'accepted'), w('c', 'invited')] });
     renderPage();
-    expect(await screen.findByText('Any 2 of 2, 1 more invited can release what you marked.')).toBeInTheDocument();
+    expect(await screen.findByText('Any 2 of 2 can release what you marked. 1 more invited.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage keyholders' })).toBeInTheDocument();
   });
 

@@ -5,12 +5,14 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { ListRow, RowList } from '../common/ListRow';
+import { HowItWorks, Sentence } from '../ideas/frame';
+import { TimerScene } from '../ideas/TimerScene';
 import { ContactKey, KeyChangedCallout } from './ContactKey';
 import { WitnessRecipientWarning } from './WitnessRecipientWarning';
 import { lookupContact, setContactVerified, type ContactLookup } from '../../services/witness.service';
 import type { WitnessSummary } from '../../services/rules.service';
 import { toApiError } from '../../services/api.service';
-import { CUSTOM_MAX_DAYS, CUSTOM_MIN_DAYS, PERIOD_CHOICES, formatDay, personName, reminderDates } from './format';
+import { CUSTOM_MAX_DAYS, CUSTOM_MIN_DAYS, PERIOD_CHOICES, formatDay, joinNames, periodLabel, personName, reminderDates } from './format';
 
 export interface DraftRecipient {
   userId: string;
@@ -115,6 +117,11 @@ export const RuleSheet: React.FC<RuleSheetProps> = ({ isOpen, onClose, item, wit
   const witnessOverlap = recipients.filter((r) => witnesses?.acceptedUserIds.includes(r.userId));
   const dates = periodDays !== null ? reminderDates(new Date(), periodDays) : null;
 
+  const who = recipients.length > 0 ? joinNames(recipients.map(personName)) : 'The person you choose';
+  const verb = recipients.length > 1 ? 'receive' : 'receives';
+  const when = periodDays !== null ? `${periodLabel(periodDays)} after you last sign in` : 'if you stop signing in';
+  const sentence = `${who} ${verb} ${item.name} ${when}, or sooner if your keyholders agree.`;
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Handoff rule" size="md">
       <div className="flex flex-col gap-5">
@@ -188,7 +195,6 @@ export const RuleSheet: React.FC<RuleSheetProps> = ({ isOpen, onClose, item, wit
               </div>
             </>
           )}
-          <p className="text-[13px] leading-[18px] text-ink-3">They are told a rule exists for them, not what it covers.</p>
         </section>
 
         <section aria-label="Period" className="flex flex-col gap-3">
@@ -216,27 +222,38 @@ export const RuleSheet: React.FC<RuleSheetProps> = ({ isOpen, onClose, item, wit
               error={customDays !== '' && !customValid ? `Use a whole number of days from ${CUSTOM_MIN_DAYS} to ${CUSTOM_MAX_DAYS}.` : undefined}
             />
           )}
+          {/* The choice, what it means and the picture sit together, so a phone sees all three at once */}
+          <Sentence live>{sentence}</Sentence>
+          <TimerScene
+            periodDays={periodDays}
+            periodLabel={periodDays !== null ? periodLabel(periodDays) : null}
+            recipientName={recipients.length > 1 ? `${recipients.length} people` : recipients.length === 1 ? personName(recipients[0]) : null}
+          />
         </section>
 
-        <div role="note" className="rounded-[10px] bg-surface-2 px-4 py-3.5 text-sm leading-5 text-ink-2">
-          {witnesses === null ? (
-            'Checking your keyholders…'
-          ) : !ready ? (
-            <>
-              Your keyholders are not ready: {witnesses.accepted} accepted, and at least {Math.max(2, witnesses.threshold)} are needed.{' '}
-              <Link to="/settings/witnesses" className="font-medium text-accent-text underline">
-                Open keyholders
-              </Link>
-            </>
-          ) : (
-            <>
-              Or sooner, if any {witnesses.threshold} of your {witnesses.accepted} keyholders agree.
-              {dates
-                ? ` You will get reminders on ${formatDay(dates.first)}, ${formatDay(dates.second)} and ${formatDay(dates.final)}.`
-                : ' Choose a period to see your reminder dates.'}
-            </>
-          )}
-        </div>
+        <HowItWorks>
+          <p>
+            {dates
+              ? `Reminders go out on ${formatDay(dates.first)}, ${formatDay(dates.second)} and ${formatDay(dates.final)}.`
+              : 'Reminders go out at 75 %, 90 % and 95 % of the period. Choose a period to see the dates.'}
+          </p>
+          <p>Recipients are told a rule exists for them, not what it covers.</p>
+        </HowItWorks>
+
+        {(witnesses === null || !ready) && (
+          <div role="note" className="rounded-[10px] bg-surface-2 px-4 py-3.5 text-sm leading-5 text-ink-2">
+            {witnesses === null ? (
+              'Checking your keyholders…'
+            ) : (
+              <>
+                Your keyholders are not ready: {witnesses.accepted} accepted, and at least {Math.max(2, witnesses.threshold)} are needed.{' '}
+                <Link to="/settings/witnesses" className="font-medium text-accent-text underline">
+                  Open keyholders
+                </Link>
+              </>
+            )}
+          </div>
+        )}
 
         <div className="flex justify-end gap-2">
           <Button variant="quiet" onClick={onClose}>

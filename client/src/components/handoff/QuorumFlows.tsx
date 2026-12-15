@@ -32,7 +32,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     setBusy(true);
     try {
       await openRequest(intent.owner.id);
-      toast.success('The request is open.', `${name} and the other keyholders have been told.`);
+      toast.success('The request is open.', `${name} and the other keyholders have been told. Your own vote is still needed.`);
       onChanged();
       onClose();
     } catch (error) {
@@ -63,7 +63,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
   if (done) {
     return (
       <FullScreen>
-        <OneFact fact={`The items have gone to the people ${name} chose.`} action={{ label: 'Back to the dashboard', onClick: onClose }} />
+        <OneFact fact={`Everything ${name} marked has gone to the people they chose.`} action={{ label: 'Back to the dashboard', onClick: onClose }} />
       </FullScreen>
     );
   }
@@ -74,7 +74,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
         <OneFact
           eyebrow="Keyholder · open a release request"
           fact={`You are asking to release ${name}'s items now.`}
-          supporting={`${name} and the other keyholders will be told. If ${name} signs in, the request is cancelled.`}
+          supporting={`Asking is not a vote: you still add yours. ${name} and the other keyholders are told; if ${name} signs in, the request is cancelled.`}
           action={{ label: 'Open the request', onClick: () => void open(), disabled: busy }}
           back={onClose}
           backLabel="Not now"
@@ -90,7 +90,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
       <OneFact
         eyebrow={`Keyholder · vote ${request.votes.length + 1} of ${request.requiredVotes}`}
         fact={`Add your vote to release ${name}'s items.`}
-        supporting={`Once ${request.requiredVotes} votes are in, the items go to the people ${name} chose. This cannot be undone.`}
+        supporting={`Once ${request.requiredVotes} votes are in, everything ${name} marked goes to the people they chose. This cannot be undone.`}
         action={{ label: 'Add my vote', onClick: () => void addVote(), disabled: busy, danger: true }}
         back={onClose}
         backLabel="Not now"

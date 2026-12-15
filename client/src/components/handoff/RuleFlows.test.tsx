@@ -75,7 +75,19 @@ describe('rule flows', () => {
   describe('the rule sheet (C3)', () => {
     it('names the item and its size or file count in the head', async () => {
       renderFlow(estate);
-      expect(await screen.findByText('Estate')).toBeInTheDocument();
+      expect(await screen.findByText(/Estate if you stop signing in/)).toBeInTheDocument();
+      expect(screen.getByText(/Folder · 7 files/)).toBeInTheDocument();
+    });
+
+    it('writes its one sentence from what is chosen: no recipient, a recipient, then a period', async () => {
+      contacts.lookupContact.mockResolvedValue(contact('daniel.hale@gmail.com'));
+      renderFlow(estate);
+      expect(await screen.findByText('The person you choose receives Estate if you stop signing in, or sooner if your keyholders agree.')).toBeInTheDocument();
+      await addRecipient('daniel.hale@gmail.com');
+      expect(screen.getByText('daniel.hale@gmail.com receives Estate if you stop signing in, or sooner if your keyholders agree.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '90 days' }));
+      expect(screen.getByText('daniel.hale@gmail.com receives Estate 90 days after you last sign in, or sooner if your keyholders agree.')).toBeInTheDocument();
+      expect(document.querySelector('[data-scene="timer"]')).not.toBeNull();
       expect(screen.getByText(/Folder · 7 files/)).toBeInTheDocument();
     });
 
@@ -119,8 +131,8 @@ describe('rule flows', () => {
       // 365 days from 14 Oct 2026 at noon UTC. The 90 % mark falls exactly on a UTC midnight, so the day shown
       // depends on the machine's zone; compute the expectation through the same formatter the sheet uses.
       const { first, second, final } = reminderDates(new Date('2026-10-14T12:00:00.000Z'), 365);
-      expect(await screen.findByText(/any 2 of your 3 keyholders agree/)).toBeInTheDocument();
-      expect(screen.getByText(`You will get reminders on ${formatDay(first)}, ${formatDay(second)} and ${formatDay(final)}.`, { exact: false })).toBeInTheDocument();
+      expect(await screen.findByText(/after you last sign in, or sooner if your keyholders agree/)).toBeInTheDocument();
+      expect(screen.getByText(`Reminders go out on ${formatDay(first)}, ${formatDay(second)} and ${formatDay(final)}.`, { exact: false })).toBeInTheDocument();
     });
 
     it('blocks Review and says why when the keyholders are not ready', async () => {

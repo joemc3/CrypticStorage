@@ -3,7 +3,7 @@
  * The people who, k of n together, can release what you marked for handoff.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -16,6 +16,10 @@ import { Spinner } from '../components/common/Spinner';
 import { StateBadge, type BadgeState } from '../components/common/StateBadge';
 import { ContactKey, KeyChangedCallout } from '../components/handoff/ContactKey';
 import { WitnessRecipientWarning } from '../components/handoff/WitnessRecipientWarning';
+import { HowItWorks, Sentence } from '../components/ideas/frame';
+import { KeyholderScene } from '../components/ideas/KeyholderScene';
+import { QuorumScene, type QuorumPerson } from '../components/ideas/QuorumScene';
+import { RECIPIENT } from '../components/ideas/sample';
 import ApiService, { toApiError, type WitnessEntry, type WitnessSet } from '../services/api.service';
 import * as WitnessService from '../services/witness.service';
 import type { ContactLookup } from '../services/witness.service';
@@ -38,6 +42,20 @@ interface StagedWitness {
   email: string;
   fingerprint: string;
 }
+
+/** The picture again, inside "How it works", mounted only while that is open so it plays when seen. */
+const KeyholderHow: React.FC = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const details = ref.current?.closest('details');
+    if (!details) return;
+    const sync = () => setOpen(details.open);
+    details.addEventListener('toggle', sync);
+    return () => details.removeEventListener('toggle', sync);
+  }, []);
+  return <div ref={ref}>{open && <KeyholderScene />}</div>;
+};
 
 const WitnessesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -110,6 +128,13 @@ const WitnessesPage: React.FC = () => {
   const maxK = Math.min(n, maxN);
   const canStep = maxK >= MIN_K;
   const effectiveK = canStep ? Math.min(Math.max(k, MIN_K), maxK) : k;
+  // The server's smallest number of keyholders (not of votes): only the hint by the add field uses it.
+  const needPeople = Math.max(MIN_K, set?.minN ?? MIN_K);
+  const people: QuorumPerson[] = [
+    ...staying.map((w) => ({ id: w.id, name: nameOf(w), invited: w.status === 'invited' })),
+    ...staged.map((x) => ({ id: `new-${x.userId}`, name: x.email, invited: true })),
+  ];
+  const stillInvited = staying.some((w) => w.status === 'invited') || staged.length > 0;
   const changed = set !== null && (staged.length > 0 || removals.length > 0 || effectiveK !== set.threshold);
 
   const resetAdd = () => {
@@ -211,7 +236,7 @@ const WitnessesPage: React.FC = () => {
     return (
       <OneFact
         fact={`Any ${effectiveK} of these ${n} people, together, can release everything you have marked for handoff.`}
-        supporting="New keyholders get an invitation and must accept before they count."
+        supporting={stillInvited ? 'New keyholders count once they accept.' : undefined}
         action={{ label: 'Save keyholders', onClick: () => void save(), disabled: saving }}
         back={() => setConfirming(false)}
         backDisabled={saving}
@@ -258,9 +283,6 @@ const WitnessesPage: React.FC = () => {
         <Breadcrumbs items={[{ label: 'Settings', href: '/settings', onClick: () => navigate('/settings') }, { label: 'Keyholders' }]} />
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold leading-[30px] tracking-[-.01em] text-ink">Keyholders</h1>
-          <p className="max-w-[56ch] text-ink-2">
-            Together they can release what you marked for handoff, early. None of them can read anything unless they are also a recipient.
-          </p>
         </div>
 
         {loadError && <p role="alert" className="text-sm text-danger-text">{loadError}</p>}
@@ -278,6 +300,41 @@ const WitnessesPage: React.FC = () => {
 
         {set && (
           <>
+            {canStep ? (
+              <div className="flex flex-col gap-4">
+                <Sentence live className="max-w-[40ch]">
+                  {stillInvited
+                    ? effectiveK === n
+                      ? `Once all ${n} accept, they can release what you marked together; fewer can't.`
+                      : `Once all ${n} accept, any ${effectiveK} of them together can release what you marked; ${effectiveK === 2 ? 'one alone' : 'fewer'} can't.`
+                    : effectiveK === n
+                      ? `All ${n} of your keyholders together can release what you marked; fewer can't.`
+                      : `Any ${effectiveK} of your ${n} keyholders together can release what you marked; ${effectiveK === 2 ? 'one alone' : 'fewer'} can't.`}
+                </Sentence>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center rounded-lg border border-line-strong bg-surface">
+                    <button type="button" aria-label="Fewer" disabled={effectiveK <= MIN_K} onClick={() => setK(Math.max(MIN_K, effectiveK - 1))} className="h-11 w-11 text-lg text-ink-2 disabled:opacity-40">
+                      −
+                    </button>
+                    <output aria-label="Keyholders needed" className="w-8 text-center font-medium tabular-nums text-ink">{effectiveK}</output>
+                    <button type="button" aria-label="More" disabled={effectiveK >= maxK} onClick={() => setK(Math.min(maxK, effectiveK + 1))} className="h-11 w-11 text-lg text-ink-2 disabled:opacity-40">
+                      +
+                    </button>
+                  </div>
+                  <span className="text-ink-2">of {n}</span>
+                </div>
+                <QuorumScene people={people} needed={effectiveK} />
+                <HowItWorks>
+                  <p>A keyholder keeps one piece of a key to your things and can read nothing, unless they are also a recipient. The number is never 1, so no single person can release anything.</p>
+                  <KeyholderHow />
+                </HowItWorks>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <Sentence className="max-w-[40ch]">{`A keyholder keeps one piece of a key. Alone it opens nothing; enough together pass your things to ${RECIPIENT.name}.`}</Sentence>
+                <KeyholderScene />
+              </div>
+            )}
             {(shown.length > 0 || staged.length > 0) && (
               <RowList>
                 {shown.map((w) => {
@@ -376,6 +433,7 @@ const WitnessesPage: React.FC = () => {
                 </Button>
               </div>
 
+              {n < needPeople && <p className="text-sm text-ink-3">Add at least {needPeople} to begin.</p>}
               {contact?.keyChanged && <KeyChangedCallout name={contact.email} />}
               {contact && (
                 <>
@@ -390,29 +448,6 @@ const WitnessesPage: React.FC = () => {
                   </div>
                 </>
               )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4">
-              <div className="flex max-w-[34ch] flex-col gap-1">
-                <span className="text-sm font-medium text-ink">Release needs</span>
-                <span className="text-[13px] leading-[18px] text-ink-3">
-                  {canStep
-                    ? `Between ${MIN_K} and ${maxK}. Never 1, so no single person can release anything.`
-                    : `Add at least ${Math.max(MIN_K, set.minN)} keyholders first. The number is never 1, so no single person can release anything.`}
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center rounded-lg border border-line-strong bg-surface">
-                  <button type="button" aria-label="Fewer" disabled={!canStep || effectiveK <= MIN_K} onClick={() => setK(Math.max(MIN_K, effectiveK - 1))} className="h-11 w-11 text-lg text-ink-2 disabled:opacity-40">
-                    −
-                  </button>
-                  <output className="w-8 text-center font-medium tabular-nums text-ink">{effectiveK}</output>
-                  <button type="button" aria-label="More" disabled={!canStep || effectiveK >= maxK} onClick={() => setK(Math.min(maxK, effectiveK + 1))} className="h-11 w-11 text-lg text-ink-2 disabled:opacity-40">
-                    +
-                  </button>
-                </div>
-                <span className="text-ink-2">of {n}</span>
-              </div>
             </div>
 
             {changed && (

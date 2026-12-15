@@ -145,7 +145,9 @@ export const SettingsPage: React.FC = () => {
       ? ''
       : witnesses.length === 0
       ? 'No keyholders are set.'
-      : witnessesAccepted >= Math.max(2, witnessSet.threshold) ? `${quorumLineText} can release what you marked.` : `${quorumLineText}.`;
+      : witnessesAccepted >= Math.max(2, witnessSet.threshold)
+        ? `Any ${witnessSet.threshold} of ${witnessesAccepted} can release what you marked.${witnessesPending > 0 ? ` ${witnessesPending} more invited.` : ''}`
+        : `${quorumLineText}.`;
   const themeName = THEME_OPTIONS.find((o) => o.id === theme)?.name ?? 'System';
 
   const sectionClass = (id: SettingsSection) =>

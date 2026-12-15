@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '../hooks/useToast';
 import { REPAIR_FAILED_DESCRIPTION, REPAIR_FAILED_MESSAGE } from '../components/handoff/RepairAtUnlock';
 import { useNavigate } from 'react-router-dom';
+import { Walkthrough } from '../components/ideas/Walkthrough';
+import { Button } from '../components/common/Button';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { StorageChart } from '../components/dashboard/StorageChart';
 import { RecentFiles } from '../components/dashboard/RecentFiles';
@@ -22,6 +24,15 @@ import ApiService, { type HandoffForMe, type HandoffRule, type OwnerReleaseReque
 import { myRequests, witnessCards, type WitnessCard } from '../services/release.service';
 import { forMe, isOpen, listRules, nameRuleTargets, repairAtUnlock, repairRunning, witnessSummary, type WitnessSummary } from '../services/rules.service';
 
+const DISMISSED_KEY = 'cs.walkthrough.dismissed';
+const walkthroughDismissed = (): boolean => {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, refreshProfile } = useAuth();
@@ -35,15 +46,26 @@ export const DashboardPage: React.FC = () => {
   const [served, setServed] = useState<WitnessCard[]>([]);
   const [quorum, setQuorum] = useState<QuorumIntent | null>(null);
   const [notice, setNotice] = useState<OwnerNotice | null>(null);
+  // True once the rules and the keyholders both loaded: the first-visit card never shows on a guess.
+  const [handoffLoaded, setHandoffLoaded] = useState(false);
+  const [dismissed, setDismissed] = useState(walkthroughDismissed);
+  const [howOpen, setHowOpen] = useState(false);
   const toast = useToast();
   const retried = useRef(false);
 
   const loadHandoff = useCallback(async () => {
     // Each part fails alone: a missing list leaves its section empty, never the whole page.
+    let failed = false;
     const [mine, theirs, summary, owners, requests] = await Promise.all([
-      listRules().catch(() => [] as HandoffRule[]),
+      listRules().catch(() => {
+        failed = true;
+        return [] as HandoffRule[];
+      }),
       forMe().catch(() => [] as HandoffForMe[]),
-      witnessSummary().catch(() => null),
+      witnessSummary().catch(() => {
+        failed = true;
+        return null;
+      }),
       witnessCards().catch(() => [] as WitnessCard[]),
       myRequests().catch(() => [] as OwnerReleaseRequest[]),
     ]);
@@ -52,6 +74,7 @@ export const DashboardPage: React.FC = () => {
     setForYou(theirs);
     setWitnesses(summary);
     setServed(owners);
+    setHandoffLoaded(!failed);
     const targetNames = await nameRuleTargets(shown);
     setNames(targetNames);
     const newest = ownerNotices(requests, mine, targetNames)[0] ?? null;
@@ -107,6 +130,17 @@ export const DashboardPage: React.FC = () => {
     .slice(0, 6)
     .map((f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, size: f.size, uploadedAt: f.createdAt }));
 
+  const dismiss = () => {
+    try {
+      localStorage.setItem(DISMISSED_KEY, '1');
+    } catch {
+      // Private mode: it comes back next visit, which is harmless.
+    }
+    setDismissed(true);
+  };
+  const firstVisit = handoffLoaded && !dismissed && rules.length === 0 && witnesses !== null && witnesses.total === 0 && served.length === 0 && forYou.length === 0;
+  const showHow = !firstVisit && howOpen;
+
   const openRule = (rule: HandoffRule) => {
     const name = names.get(rule.id) ?? 'This item';
     const target = rule.folderId ? { folderId: rule.folderId } : { fileId: rule.fileId! };
@@ -134,13 +168,47 @@ export const DashboardPage: React.FC = () => {
           />
         )}
 
+        {firstVisit && (
+          <section aria-label="How it works" className="rounded-xl border border-line bg-surface p-4 md:p-5">
+            <Walkthrough
+              footer={
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => navigate('/settings/witnesses')}>Choose your keyholders</Button>
+                  <Button variant="quiet" onClick={dismiss}>
+                    Got it
+                  </Button>
+                </div>
+              }
+            />
+          </section>
+        )}
+
         <QuickStats stats={cards} isLoading={isLoading && !stats}>
           <StorageChart data={{ used, total: limit }} />
         </QuickStats>
 
         <WitnessForSection cards={served} meId={user?.id} onOpen={(owner) => setQuorum({ kind: 'open', owner })} onVote={(request) => setQuorum({ kind: 'vote', request })} />
         <ForYouSection rules={forYou} />
-        <RulesSection rules={rules} names={names} onOpen={openRule} />
+        <RulesSection
+          rules={rules}
+          names={names}
+          onOpen={openRule}
+          onShowHow={firstVisit || howOpen ? undefined : () => setHowOpen(true)}
+          compact={firstVisit}
+          how={
+            showHow ? (
+              <div role="region" aria-label="How it works" className="rounded-xl border border-line bg-surface p-4 md:p-5">
+                <Walkthrough
+                  footer={
+                    <Button variant="quiet" onClick={() => setHowOpen(false)}>
+                      Close
+                    </Button>
+                  }
+                />
+              </div>
+            ) : null
+          }
+        />
         {witnesses && <WitnessesEntry summary={witnesses} />}
 
         <RecentFiles files={recent} isLoading={isLoading && files.length === 0} onFileClick={(id) => void downloadFile(id)} onViewAll={() => navigate('/files')} />

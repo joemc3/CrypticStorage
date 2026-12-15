@@ -60,11 +60,10 @@ export const RuleDetail: React.FC<RuleDetailProps> = ({ isOpen: open, onClose, i
         );
       })}
       {onAddAnother && (
-        <div className="flex flex-col items-start gap-1.5">
+        <div className="flex flex-col items-start">
           <Button variant="secondary" onClick={onAddAnother}>
             Add another rule
           </Button>
-          <p className="text-[13px] leading-[18px] text-ink-3">Different rules can send this item to different people.</p>
         </div>
       )}
     </div>

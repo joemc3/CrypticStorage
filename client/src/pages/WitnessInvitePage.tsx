@@ -7,6 +7,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import { OneFact } from '../components/common/OneFact';
+import { HowItWorks } from '../components/ideas/frame';
+import { KeyholderScene } from '../components/ideas/KeyholderScene';
 import { Spinner } from '../components/common/Spinner';
 import { PublicFrame } from '../layouts/PublicFrame';
 import { toApiError } from '../services/api.service';
@@ -74,14 +76,23 @@ const WitnessInvitePage: React.FC = () => {
       <OneFact
         eyebrow={`Keyholder invitation · ${formatDate(invitedAt)}`}
         fact={`${ownerName} is asking you to be a keyholder.`}
-        supporting="Together with others they name, you could release their items to the people they chose. You will never be able to read those items yourself unless you are also a recipient."
+        supporting={`You would keep one piece of a key. Alone it opens nothing; enough together pass ${ownerName}'s things on.`}
         action={{ label: 'Accept the duty', onClick: () => void respond('accept', ownerName), disabled: busy }}
         back={() => void respond('decline', ownerName)}
         backLabel="Decline"
         backDisabled={busy}
         cancel={() => navigate('/dashboard')}
         cancelLabel="Decide later"
-      />
+      >
+        <div className="flex flex-col gap-3">
+          <KeyholderScene as="keyholder" ownerName={ownerName} />
+          <HowItWorks>
+            <p>You can't read their items unless you are also a recipient.</p>
+            <p>Nothing is needed from you now.</p>
+            <p>If it comes to that, you would release from your dashboard.</p>
+          </HowItWorks>
+        </div>
+      </OneFact>
     );
   }
 
@@ -93,7 +104,7 @@ const WitnessInvitePage: React.FC = () => {
             <CheckIcon className="h-7 w-7" aria-hidden="true" />
           </span>
           <h1 className="text-2xl font-semibold leading-[30px] tracking-[-.01em] text-ink">You are a keyholder for {view.ownerName}.</h1>
-          <p className="text-ink-2">Nothing is needed from you now. If the time comes, you can request a release from your dashboard.</p>
+          <p className="text-ink-2">Nothing is needed from you now; you would release from your dashboard.</p>
           <Link to="/dashboard" className={primaryLink}>
             Go to dashboard
           </Link>

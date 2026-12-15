@@ -21,14 +21,32 @@ export const RulesSection: React.FC<{
   rules: HandoffRule[];
   names: Map<string, string>;
   onOpen: (rule: HandoffRule) => void;
-}> = ({ rules, names, onOpen }) => (
+  /** Reopens the walk-through; absent while the first-visit card is showing. */
+  onShowHow?: () => void;
+  /** The first-visit card says it all: the empty state keeps only its title. */
+  compact?: boolean;
+  /** The reopened walk-through, right under the heading. */
+  how?: React.ReactNode;
+}> = ({ rules, names, onOpen, onShowHow, compact, how }) => (
   <section aria-label="Handoff rules" className="flex flex-col gap-3">
-    <h2 className={heading}>Handoff rules</h2>
+    <div className="flex items-center justify-between gap-3">
+      <h2 className={heading}>Handoff rules</h2>
+      {onShowHow && (
+        <button
+          type="button"
+          onClick={onShowHow}
+          className="rounded-lg px-2 py-1.5 text-sm font-medium text-ink-3 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Show how it works
+        </button>
+      )}
+    </div>
+    {how}
     {rules.length === 0 ? (
       <EmptyState
         icon={<ClockIcon className="h-6 w-6" />}
         title="No handoff rules yet."
-        body="Choose Hand off… on a file or folder to decide who receives it if you stop signing in."
+        body={compact ? undefined : 'Choose Hand off… on a file or folder to decide who receives it if you stop signing in.'}
       />
     ) : (
       <RowList>

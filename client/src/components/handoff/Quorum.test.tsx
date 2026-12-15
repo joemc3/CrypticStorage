@@ -37,7 +37,7 @@ describe('You are a keyholder for', () => {
 
   it('with no request: says so and offers to open one', () => {
     const { onOpen } = renderSection([{ owner, open: null, closed: [] }]);
-    expect(screen.getByText('You cannot read their items. You can, with others, release them to the people they chose.')).toBeInTheDocument();
+    expect(screen.getByText("You can't read their items; with others, you can release them to the people they chose.")).toBeInTheDocument();
     expect(screen.getByText('No release request is open.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open a release request' }));
     expect(onOpen).toHaveBeenCalledWith(owner);
@@ -107,7 +107,7 @@ describe('the two one-fact screens', () => {
     const { onClose, onChanged } = renderFlow({ kind: 'open', owner });
     expect(screen.getByText('Keyholder · open a release request')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeInTheDocument();
-    expect(screen.getByText("anna.lind@gmail.com and the other keyholders will be told. If anna.lind@gmail.com signs in, the request is cancelled.")).toBeInTheDocument();
+    expect(screen.getByText("Asking is not a vote: you still add yours. anna.lind@gmail.com and the other keyholders are told; if anna.lind@gmail.com signs in, the request is cancelled.")).toBeInTheDocument();
     const act = screen.getByRole('button', { name: 'Open the request' });
     expect(act.className).not.toMatch(/bg-danger/);
     fireEvent.click(act);
@@ -121,7 +121,7 @@ describe('the two one-fact screens', () => {
     renderFlow({ kind: 'vote', request: request() });
     expect(screen.getByText('Keyholder · vote 2 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "Add your vote to release anna.lind@gmail.com's items." })).toBeInTheDocument();
-    expect(screen.getByText("Once 2 votes are in, the items go to the people anna.lind@gmail.com chose. This cannot be undone.")).toBeInTheDocument();
+    expect(screen.getByText("Once 2 votes are in, everything anna.lind@gmail.com marked goes to the people they chose. This cannot be undone.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add my vote' }).className).toMatch(/bg-danger/);
     expect(screen.getByRole('button', { name: 'Not now' })).toBeInTheDocument();
   });
@@ -138,7 +138,7 @@ describe('the two one-fact screens', () => {
     release.vote.mockResolvedValue({ ...request({ state: 'completed' }), awaitingRepair: [] });
     const { onClose, onChanged } = renderFlow({ kind: 'vote', request: request() });
     fireEvent.click(screen.getByRole('button', { name: 'Add my vote' }));
-    expect(await screen.findByRole('heading', { name: 'The items have gone to the people anna.lind@gmail.com chose.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Everything anna.lind@gmail.com marked has gone to the people they chose.' })).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Add my vote' })).toBeNull();

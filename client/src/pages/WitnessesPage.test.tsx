@@ -36,17 +36,75 @@ describe('WitnessesPage', () => {
   it('lists the set with status and the start of each fingerprint', async () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
     renderPage();
-    expect(await screen.findByText('priya@x.co')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Remove priya@x.co' })).toBeInTheDocument();
     expect(screen.getAllByText('Accepted')).toHaveLength(2);
     expect(screen.getByText('Pending')).toBeInTheDocument();
     expect(screen.getAllByText('9999 9999 9999 9999 …')).toHaveLength(3);
     expect(screen.getByText('of 3')).toBeInTheDocument();
   });
 
+  it('shows the sentence and the slots with the real numbers, and they follow the stepper', async () => {
+    vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
+    renderPage();
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
+    // Lena has not accepted, so the sentence says what happens once she does.
+    expect(screen.getByText("Once all 3 accept, any 2 of them together can release what you marked; one alone can't.")).toBeInTheDocument();
+    expect(screen.getByText('of 3')).toBeInTheDocument();
+    expect(document.querySelector('[data-scene="quorum"]')).not.toBeNull();
+    expect(document.querySelector('[data-scene="keyholder"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByText("Once all 3 accept, they can release what you marked together; fewer can't.")).toBeInTheDocument();
+    expect(screen.queryByText('Release needs')).toBeNull();
+  });
+
+  it('states it plainly when everyone has accepted, and keeps k at 2 when the server wants 3 keyholders', async () => {
+    const all = [entry('w1', 'priya@x.co', 'accepted'), entry('w2', 'tom@x.co', 'accepted'), entry('w3', 'lena@x.co', 'accepted')];
+    vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue({ threshold: 2, minN: 3, maxN: 7, witnesses: all });
+    renderPage();
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
+    // minN counts keyholders, not votes: 2 of 3 is allowed, and nothing asks for more people.
+    expect(screen.getByText("Any 2 of your 3 keyholders together can release what you marked; one alone can't.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fewer' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'More' })).toBeEnabled();
+    expect(screen.queryByText(/Add at least/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByText("All 3 of your keyholders together can release what you marked; fewer can't.")).toBeInTheDocument();
+  });
+
+  it('asks for the server\'s minimum number of keyholders, whichever picture shows', async () => {
+    vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue({ threshold: 2, minN: 3, maxN: 7, witnesses: [entry('w1', 'priya@x.co', 'accepted'), entry('w2', 'tom@x.co', 'accepted')] });
+    renderPage();
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
+    expect(screen.getByText('Add at least 3 to begin.')).toBeInTheDocument();
+    expect(document.querySelector('[data-scene="quorum"]')).not.toBeNull();
+  });
+
+  it('shows the keyholder picture and "Add at least 2" until there are two people, then switches', async () => {
+    vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, [entry('w1', 'priya@x.co', 'accepted')]));
+    vi.spyOn(ApiService, 'getPublicKey').mockResolvedValue({ id: 'u9', email: 'new@x.co', publicKey: 'K', fingerprint: fp('a'), trust: null });
+    vi.spyOn(ApiService, 'markContactSeen').mockResolvedValue({} as never);
+    const { default: CryptoService } = await import('../services/crypto.service');
+    vi.spyOn(CryptoService, 'publicKeyFingerprint').mockResolvedValue('aaaa '.repeat(8).trim());
+    renderPage();
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
+    expect(screen.getByText(/A keyholder keeps one piece of a key\. Alone it opens nothing/)).toBeInTheDocument();
+    expect(document.querySelector('[data-scene="keyholder"]')).not.toBeNull();
+    expect(screen.getByText('Add at least 2 to begin.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
+    await screen.findByLabelText(/^Key fingerprint AAAA/);
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByText("Once all 2 accept, they can release what you marked together; fewer can't.")).toBeInTheDocument();
+    expect(document.querySelector('[data-scene="quorum"]')).not.toBeNull();
+    expect(screen.queryByText('Add at least 2 to begin.')).toBeNull();
+  });
+
   it('does not let the threshold go above the number of witnesses or below two', async () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(3, three));
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
     expect(screen.getByRole('button', { name: 'More' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Fewer' }));
     expect(screen.getByRole('status')).toHaveTextContent('2');
@@ -57,7 +115,7 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
     const save = vi.spyOn(ApiService, 'setWitnessThreshold').mockResolvedValue({ ...set(3, three), activeRules: [] });
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review and save' }));
 
@@ -67,7 +125,7 @@ describe('WitnessesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save keyholders' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(3));
-    expect(await screen.findByText('Release needs')).toBeInTheDocument();
+    expect(await screen.findByText("Once all 3 accept, they can release what you marked together; fewer can't.")).toBeInTheDocument();
   });
 
   it('stages an invitation and a removal, makes no call until the confirmation, then calls in order', async () => {
@@ -81,7 +139,7 @@ describe('WitnessesPage', () => {
     const { default: CryptoService } = await import('../services/crypto.service');
     vi.spyOn(CryptoService, 'publicKeyFingerprint').mockResolvedValue('aaaa '.repeat(8).trim());
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
 
     fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
@@ -113,7 +171,7 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(3, three));
     const removeSpy = vi.spyOn(ApiService, 'removeWitness');
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
     fireEvent.click(screen.getByRole('button', { name: 'Remove tom@x.co' }));
     expect(screen.getByText('of 2')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('2');
@@ -126,7 +184,7 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
     vi.spyOn(ApiService, 'removeWitness').mockRejectedValue({ message: 'Nope', statusCode: 500 });
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
     fireEvent.click(screen.getByRole('button', { name: 'Remove lena@x.co' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review and save' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save keyholders' }));
@@ -145,7 +203,7 @@ describe('WitnessesPage', () => {
     const { default: CryptoService } = await import('../services/crypto.service');
     vi.spyOn(CryptoService, 'publicKeyFingerprint').mockResolvedValue('aaaa '.repeat(8).trim());
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
     fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('new@x.co has a new key.');
@@ -161,7 +219,7 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
     vi.spyOn(ApiService, 'getPublicKey').mockRejectedValue({ message: 'No user', statusCode: 404, code: 'NO_ACCOUNT' });
     renderPage();
-    await screen.findByText('priya@x.co');
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
     fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'nobody@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
     expect(await screen.findByText('No account with that email, or it is not verified yet.')).toBeInTheDocument();
@@ -179,7 +237,7 @@ describe('WitnessesPage', () => {
       // priya receives an open rule; tom only a revoked one.
       vi.spyOn(ApiService, 'listHandoffRules').mockResolvedValue([openRule(['u-w1']), openRule(['u-w2'], 'revoked')]);
       renderPage();
-      await screen.findByText('priya@x.co');
+      await screen.findByRole('button', { name: 'Remove priya@x.co' });
       await waitFor(() => expect(screen.getAllByText(warning)).toHaveLength(1));
       expect(screen.getByRole('note')).toHaveTextContent('priya@x.co also receives one of your rules.');
 
@@ -198,7 +256,7 @@ describe('WitnessesPage', () => {
       const { default: CryptoService } = await import('../services/crypto.service');
       vi.spyOn(CryptoService, 'publicKeyFingerprint').mockResolvedValue('aaaa '.repeat(8).trim());
       renderPage();
-      await screen.findByText('priya@x.co');
+      await screen.findByRole('button', { name: 'Remove priya@x.co' });
       expect(screen.queryByText(warning)).toBeNull();
       fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
       fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
@@ -216,7 +274,7 @@ describe('WitnessesPage', () => {
       vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
       const resend = vi.spyOn(ApiService, 'resendWitnessInvitation').mockResolvedValue(three[2]!);
       renderPage();
-      await screen.findByText('priya@x.co');
+      await screen.findByRole('button', { name: 'Remove priya@x.co' });
       expect(screen.queryByRole('button', { name: 'Resend the invitation to priya@x.co' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Resend the invitation to tom@x.co' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Resend the invitation to lena@x.co' }));
@@ -228,7 +286,7 @@ describe('WitnessesPage', () => {
       vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
       vi.spyOn(ApiService, 'resendWitnessInvitation').mockRejectedValue({ message: 'The invitation could not be sent. Try again later.', statusCode: 502, code: 'MAIL_FAILED' });
       renderPage();
-      await screen.findByText('lena@x.co');
+      await screen.findByRole('button', { name: 'Remove lena@x.co' });
       fireEvent.click(screen.getByRole('button', { name: 'Resend the invitation to lena@x.co' }));
       await waitFor(() => expect(useUIStore.getState().toasts.some((t) => t.type === 'error')).toBe(true));
     });

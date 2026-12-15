@@ -1,5 +1,4 @@
 import React from 'react';
-import { WordsSwitch } from './words';
 
 /**
  * Page and frame for a sketch. A sketch page shows one idea, two or more ways side by side,
@@ -15,7 +14,6 @@ export const SketchPage: React.FC<{ title: string; answers: string; children: Re
         <h1 className="text-2xl font-semibold tracking-[-.01em]">{title}</h1>
         <p className="max-w-[70ch] text-[13px] text-ink-3">{answers}</p>
       </div>
-      <WordsSwitch />
     </header>
     <main className="mx-auto grid max-w-[1200px] gap-6 px-6 py-6 lg:grid-cols-2">{children}</main>
   </div>

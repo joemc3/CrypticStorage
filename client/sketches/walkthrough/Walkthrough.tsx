@@ -145,7 +145,7 @@ const Stage: React.FC<{ walk: ReturnType<typeof useWalk> }> = ({ walk }) => {
   const keyAtSafe = at(SAFE.x, 36);
 
   const label = [
-    `You put ${ITEM.name} in your safe. A dotted line runs from it to ${RECIPIENT.name}, who receives it.`,
+    `You put ${ITEM.name} in your safe. A dotted line runs from it to ${RECIPIENT.name}, who receives them.`,
     `Your key splits into three equal pieces. ${WITNESSES.map((x) => x.name).join(', ')} each keep one. A crossed eye says they cannot read it.`,
     `You sign in, and the ring clock refills to ${PERIOD_DAYS} days.`,
     `The clock is down to 9 days. Two amber reminder envelopes sit beside you, unanswered. You have faded.`,
@@ -402,7 +402,7 @@ const Either: React.FC<{ still: boolean }> = ({ still }) => {
   return (
     <Scene
       height={300}
-      label={`Two roads, side by side. Left: the clock is at 0 days and ${ITEM.name} goes to ${RECIPIENT.name}. Or, right: ${WITNESSES[0].name} and ${WITNESSES[1].name} send their two pieces to ${RECIPIENT.name}; ${WITNESSES[2].name}'s is not needed.`}
+      label={`Two roads, side by side. Left: the clock is at 0 days and ${ITEM.name} go to ${RECIPIENT.name}. Or, right: ${WITNESSES[0].name} and ${WITNESSES[1].name} send their two pieces to ${RECIPIENT.name}; ${WITNESSES[2].name}'s is not needed.`}
     >
       <motion.div className="absolute inset-0 grid grid-cols-[1fr_auto_1fr] items-stretch px-3 py-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
         {/* The clock runs out */}

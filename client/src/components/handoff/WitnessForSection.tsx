@@ -37,7 +37,7 @@ const Card: React.FC<{
   const name = personName(owner);
   const repairing = open ? awaitingRepair(open) : false;
   return (
-    <section aria-label={`Witness for ${name}`} className={`flex flex-col gap-4 rounded-xl border bg-surface p-5 ${open ? 'border-warn-line' : 'border-line'}`}>
+    <section aria-label={`Keyholder for ${name}`} className={`flex flex-col gap-4 rounded-xl border bg-surface p-5 ${open ? 'border-warn-line' : 'border-line'}`}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 break-words text-base font-semibold leading-[22px] text-ink">{name}</h3>
         {open && <span className="flex-none"><StateBadge state="warning" label="Request open" /></span>}
@@ -100,9 +100,9 @@ export const WitnessForSection: React.FC<{
 }> = ({ cards, meId, onOpen, onVote }) => {
   if (cards.length === 0) return null;
   return (
-    <section aria-label="You are a witness for" className="flex flex-col gap-3">
+    <section aria-label="You are a keyholder for" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className={heading}>You are a witness for</h2>
+        <h2 className={heading}>You are a keyholder for</h2>
         <p className="text-sm text-ink-2">You cannot read their items. You can, with others, release them to the people they chose.</p>
       </div>
       <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))' }}>

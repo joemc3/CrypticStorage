@@ -103,13 +103,13 @@ describe('SettingsPage: Witnesses', () => {
   it('summarises the set in one line', async () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue({ threshold: 2, minN: 2, maxN: 7, witnesses: [w('a', 'accepted'), w('b', 'accepted'), w('c', 'invited')] });
     renderPage();
-    expect(await screen.findByText('Any 2 of 3 can release what you marked. 2 accepted, 1 pending.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage witnesses' })).toBeInTheDocument();
+    expect(await screen.findByText('Any 2 of 2, 1 more invited can release what you marked.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage keyholders' })).toBeInTheDocument();
   });
 
-  it('says so when there are no witnesses', async () => {
+  it('says so when there are no keyholders', async () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue({ threshold: 2, minN: 2, maxN: 7, witnesses: [] });
     renderPage();
-    expect(await screen.findByText('No witnesses are set.')).toBeInTheDocument();
+    expect(await screen.findByText('No keyholders are set.')).toBeInTheDocument();
   });
 });

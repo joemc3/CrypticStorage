@@ -37,7 +37,7 @@ describe('RegisterForm wizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
     expect(screen.getByRole('heading', { name: 'Your email address cannot be changed later.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
-    expect(screen.getByRole('heading', { name: 'Your witnesses can release your items without you.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your keyholders can release your items without you.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
     expect(
       screen.getByRole('heading', { name: 'Type "I understand there is no way back" to continue.' })

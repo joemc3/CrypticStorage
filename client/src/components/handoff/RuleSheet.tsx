@@ -220,17 +220,17 @@ export const RuleSheet: React.FC<RuleSheetProps> = ({ isOpen, onClose, item, wit
 
         <div role="note" className="rounded-[10px] bg-surface-2 px-4 py-3.5 text-sm leading-5 text-ink-2">
           {witnesses === null ? (
-            'Checking your witnesses…'
+            'Checking your keyholders…'
           ) : !ready ? (
             <>
-              Your witnesses are not ready: {witnesses.accepted} accepted, and at least {Math.max(2, witnesses.threshold)} are needed.{' '}
+              Your keyholders are not ready: {witnesses.accepted} accepted, and at least {Math.max(2, witnesses.threshold)} are needed.{' '}
               <Link to="/settings/witnesses" className="font-medium text-accent-text underline">
-                Open witnesses
+                Open keyholders
               </Link>
             </>
           ) : (
             <>
-              Or sooner, if any {witnesses.threshold} of your {witnesses.accepted} witnesses agree.
+              Or sooner, if any {witnesses.threshold} of your {witnesses.accepted} keyholders agree.
               {dates
                 ? ` You will get reminders on ${formatDay(dates.first)}, ${formatDay(dates.second)} and ${formatDay(dates.final)}.`
                 : ' Choose a period to see your reminder dates.'}

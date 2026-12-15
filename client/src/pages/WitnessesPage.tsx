@@ -158,7 +158,7 @@ const WitnessesPage: React.FC = () => {
       return;
     }
     if (n >= maxN) {
-      setLookupError(`You can name at most ${maxN} witnesses.`);
+      setLookupError(`You can name at most ${maxN} keyholders.`);
       return;
     }
     setStaged([...staged, { userId: contact.id, email: contact.email, fingerprint: contact.fingerprint }]);
@@ -176,7 +176,7 @@ const WitnessesPage: React.FC = () => {
       try {
         await WitnessService.remove(id);
       } catch (e) {
-        problems.push(`Could not remove ${w ? nameOf(w) : 'a witness'}: ${toApiError(e).message}`);
+        problems.push(`Could not remove ${w ? nameOf(w) : 'a keyholder'}: ${toApiError(e).message}`);
       }
     }
     for (const s of staged) {
@@ -202,7 +202,7 @@ const WitnessesPage: React.FC = () => {
       problems.push(`Could not reload the list: ${toApiError(e).message}`);
     }
     setSaveProblems(problems);
-    if (problems.length === 0) toast.success('Witnesses saved', staged.length ? 'New witnesses count once they accept.' : undefined);
+    if (problems.length === 0) toast.success('Keyholders saved', staged.length ? 'New keyholders count once they accept.' : undefined);
     setConfirming(false);
     setSaving(false);
   };
@@ -211,8 +211,8 @@ const WitnessesPage: React.FC = () => {
     return (
       <OneFact
         fact={`Any ${effectiveK} of these ${n} people, together, can release everything you have marked for handoff.`}
-        supporting="New witnesses get an invitation and must accept before they count."
-        action={{ label: 'Save witnesses', onClick: () => void save(), disabled: saving }}
+        supporting="New keyholders get an invitation and must accept before they count."
+        action={{ label: 'Save keyholders', onClick: () => void save(), disabled: saving }}
         back={() => setConfirming(false)}
         backDisabled={saving}
       >
@@ -255,9 +255,9 @@ const WitnessesPage: React.FC = () => {
   return (
     <DashboardLayout>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
-        <Breadcrumbs items={[{ label: 'Settings', href: '/settings', onClick: () => navigate('/settings') }, { label: 'Witnesses' }]} />
+        <Breadcrumbs items={[{ label: 'Settings', href: '/settings', onClick: () => navigate('/settings') }, { label: 'Keyholders' }]} />
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold leading-[30px] tracking-[-.01em] text-ink">Witnesses</h1>
+          <h1 className="text-2xl font-semibold leading-[30px] tracking-[-.01em] text-ink">Keyholders</h1>
           <p className="max-w-[56ch] text-ink-2">
             Together they can release what you marked for handoff, early. None of them can read anything unless they are also a recipient.
           </p>
@@ -355,7 +355,7 @@ const WitnessesPage: React.FC = () => {
               <div className="flex items-end gap-2">
                 <div className="flex-1">
                   <Input
-                    label="Add a witness by email"
+                    label="Add a keyholder by email"
                     type="email"
                     placeholder="They need an account here"
                     value={email}
@@ -398,7 +398,7 @@ const WitnessesPage: React.FC = () => {
                 <span className="text-[13px] leading-[18px] text-ink-3">
                   {canStep
                     ? `Between ${MIN_K} and ${maxK}. Never 1, so no single person can release anything.`
-                    : `Add at least ${Math.max(MIN_K, set.minN)} witnesses first. The number is never 1, so no single person can release anything.`}
+                    : `Add at least ${Math.max(MIN_K, set.minN)} keyholders first. The number is never 1, so no single person can release anything.`}
                 </span>
               </div>
               <div className="flex items-center gap-3">

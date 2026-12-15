@@ -342,11 +342,11 @@ test('inside the safe: locked, dashboard, files, folder, shared, share dialog, s
     await expect(page.getByRole('group', { name: /^Key fingerprint/ })).toBeVisible();
     await shot(page, info, 'settings-fingerprint');
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: /^Witnesses/ }).click();
+    await page.getByRole('button', { name: /^Keyholders/ }).click();
   }
-  await expect(page.getByText('Any 2 of 3 can release what you marked. 2 accepted, 1 pending.').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Manage witnesses' }).click();
-  await expect(page.getByRole('heading', { name: 'Witnesses' })).toBeVisible();
+  await expect(page.getByText('Any 2 of 2, 1 more invited can release what you marked.').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Manage keyholders' }).click();
+  await expect(page.getByRole('heading', { name: 'Keyholders' })).toBeVisible();
   await expect(page.getByText('lena.ortiz@gmail.com')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witnesses');
@@ -365,7 +365,7 @@ test('inside the safe: locked, dashboard, files, folder, shared, share dialog, s
     window.history.pushState({}, '', '/witness/inv1');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await expect(page.getByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a witness.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a keyholder.' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witness-invite');
 });
@@ -389,14 +389,14 @@ test('handoff rules: dashboard, rule detail, revoke, sheet, confirmation, folder
   const rulesList = page.getByRole('region', { name: 'Handoff rules' });
   await expect(rulesList.getByText('Estate', { exact: true })).toBeVisible();
   await expect(rulesList.getByText('Released by timer')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Witnesses: 2 of 3, 2 accepted/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Keyholders: Any 2 of 2, 1 more invited/ })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'dashboard-handoff');
 
   await rulesList.getByRole('button', { name: /Estate/ }).click();
   const detail = page.getByRole('dialog');
   await expect(detail.getByText('1 year without a sign-in')).toBeVisible();
-  await expect(detail.getByText('Any 2 of 3')).toBeVisible();
+  await expect(detail.getByText('Any 2 of 2, 1 more invited')).toBeVisible();
   await shot(page, info, 'rule-detail');
 
   await detail.getByRole('button', { name: 'Revoke this rule' }).click();
@@ -424,10 +424,10 @@ test('handoff rules: dashboard, rule detail, revoke, sheet, confirmation, folder
   await sheet.getByRole('button', { name: 'Check key' }).click();
   await sheet.getByRole('button', { name: 'Add recipient' }).click();
   await sheet.getByRole('button', { name: '1 year' }).click();
-  await expect(sheet.getByText(/any 2 of your 2 witnesses agree/)).toBeVisible();
+  await expect(sheet.getByText(/any 2 of your 2 keyholders agree/)).toBeVisible();
   await shot(page, info, 'rule-sheet-filled');
   await sheet.getByRole('button', { name: 'Review' }).click();
-  await expect(page.getByRole('heading', { name: /^On \d+ \w+ \d{4}, or sooner if your witnesses agree, daniel\.hale@gmail\.com will receive House deed scan\.jpg\.$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^On \d+ \w+ \d{4}, or sooner if your keyholders agree, daniel\.hale@gmail\.com will receive House deed scan\.jpg\.$/ })).toBeVisible();
   await shot(page, info, 'rule-confirm');
   await page.getByRole('button', { name: 'Cancel' }).click();
 
@@ -461,26 +461,26 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
   await page.getByRole('button', { name: 'Unlock' }).click();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 });
 
-  const section = page.getByRole('region', { name: 'You are a witness for' });
+  const section = page.getByRole('region', { name: 'You are a keyholder for' });
   await expect(section.getByText('No release request is open.')).toBeVisible();
   await expect(section.getByText('You cannot read their items. You can, with others, release them to the people they chose.')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witness-for-none');
 
   await section.getByRole('button', { name: 'Open a release request' }).click();
-  await expect(page.getByText('Witness · open a release request')).toBeVisible();
+  await expect(page.getByText('Keyholder · open a release request')).toBeVisible();
   await expect(page.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeVisible();
-  await expect(page.getByText('anna.lind@gmail.com and the other witnesses will be told. If anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
+  await expect(page.getByText('anna.lind@gmail.com and the other keyholders will be told. If anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
   await shot(page, info, 'release-open');
   await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(page.getByText('Witness · open a release request')).toBeHidden();
+  await expect(page.getByText('Keyholder · open a release request')).toBeHidden();
 
   // The request now exists: the dashboard reloads it from the list.
   quorum.requests = [openRequest];
   await page.reload();
   await page.getByLabel('Password').fill(FIXTURE_PASSWORD);
   await page.getByRole('button', { name: 'Unlock' }).click();
-  const open = page.getByRole('region', { name: 'You are a witness for' });
+  const open = page.getByRole('region', { name: 'You are a keyholder for' });
   await expect(open.getByText(/^Opened by j\.park@outlook\.com · \d+ Oct, \d\d:\d\d$/)).toBeVisible();
   await expect(open.getByText('1 of 2 votes')).toBeVisible();
   await expect(open.getByText('If anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
@@ -488,13 +488,13 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
   await shot(page, info, 'witness-for-open');
 
   await open.getByRole('button', { name: 'Add your vote' }).click();
-  await expect(page.getByText('Witness · vote 2 of 2')).toBeVisible();
+  await expect(page.getByText('Keyholder · vote 2 of 2')).toBeVisible();
   await expect(page.getByRole('heading', { name: "Add your vote to release anna.lind@gmail.com's items." })).toBeVisible();
   await expect(page.getByText("Once 2 votes are in, the items go to the people anna.lind@gmail.com chose. This cannot be undone.")).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add my vote' })).toBeVisible();
   await shot(page, info, 'release-vote');
   await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(page.getByText('Witness · vote 2 of 2')).toBeHidden();
+  await expect(page.getByText('Keyholder · vote 2 of 2')).toBeHidden();
 });
 
 test('quorum, owner side: the release notice after a sign-in cancelled a request', async ({ page, watch: _ }, info) => {
@@ -519,7 +519,7 @@ test('quorum, owner side: the release notice after a sign-in cancelled a request
   await expect(notice.getByText('Your sign-in cancelled a release request.')).toBeVisible();
   await expect(notice.getByText('tom.becker@icloud.com opened a release request', { exact: false })).toBeVisible();
   await expect(notice.getByText('tom.becker@icloud.com voted', { exact: false })).toBeVisible();
-  await expect(notice.getByText(/^Your sign-in cancelled a release request · .+\. Your witnesses have been told\. Nothing was released\.$/)).toBeVisible();
+  await expect(notice.getByText(/^Your sign-in cancelled a release request · .+\. Your keyholders have been told\. Nothing was released\.$/)).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'release-notice');
 

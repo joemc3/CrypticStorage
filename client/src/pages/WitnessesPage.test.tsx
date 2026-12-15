@@ -65,7 +65,7 @@ describe('WitnessesPage', () => {
     for (const email of ['priya@x.co', 'tom@x.co', 'lena@x.co']) expect(screen.getByText(email)).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save witnesses' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save keyholders' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(3));
     expect(await screen.findByText('Release needs')).toBeInTheDocument();
   });
@@ -83,7 +83,7 @@ describe('WitnessesPage', () => {
     renderPage();
     await screen.findByText('priya@x.co');
 
-    fireEvent.change(screen.getByLabelText('Add a witness by email'), { target: { value: 'new@x.co' } });
+    fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
     expect(await screen.findByLabelText(/^Key fingerprint AAAA/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
@@ -102,7 +102,7 @@ describe('WitnessesPage', () => {
     expect(screen.queryByText('lena@x.co')).toBeNull();
     expect(inviteSpy).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save witnesses' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save keyholders' }));
     await waitFor(() => expect(thresholdSpy).toHaveBeenCalledWith(3));
     expect(removeSpy).toHaveBeenCalledWith('w3');
     expect(inviteSpy).toHaveBeenCalledWith('new@x.co');
@@ -129,7 +129,7 @@ describe('WitnessesPage', () => {
     await screen.findByText('priya@x.co');
     fireEvent.click(screen.getByRole('button', { name: 'Remove lena@x.co' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review and save' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save witnesses' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save keyholders' }));
     expect(await screen.findByText('Some changes did not go through.')).toBeInTheDocument();
     expect(screen.getByText('Could not remove lena@x.co: Nope')).toBeInTheDocument();
   });
@@ -146,7 +146,7 @@ describe('WitnessesPage', () => {
     vi.spyOn(CryptoService, 'publicKeyFingerprint').mockResolvedValue('aaaa '.repeat(8).trim());
     renderPage();
     await screen.findByText('priya@x.co');
-    fireEvent.change(screen.getByLabelText('Add a witness by email'), { target: { value: 'new@x.co' } });
+    fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('new@x.co has a new key.');
     expect(seen).not.toHaveBeenCalled();
@@ -162,7 +162,7 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getPublicKey').mockRejectedValue({ message: 'No user', statusCode: 404, code: 'NO_ACCOUNT' });
     renderPage();
     await screen.findByText('priya@x.co');
-    fireEvent.change(screen.getByLabelText('Add a witness by email'), { target: { value: 'nobody@x.co' } });
+    fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'nobody@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
     expect(await screen.findByText('No account with that email, or it is not verified yet.')).toBeInTheDocument();
   });
@@ -200,7 +200,7 @@ describe('WitnessesPage', () => {
       renderPage();
       await screen.findByText('priya@x.co');
       expect(screen.queryByText(warning)).toBeNull();
-      fireEvent.change(screen.getByLabelText('Add a witness by email'), { target: { value: 'new@x.co' } });
+      fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
       fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
       await screen.findByLabelText(/^Key fingerprint AAAA/);
       fireEvent.click(screen.getByRole('button', { name: 'Add' }));

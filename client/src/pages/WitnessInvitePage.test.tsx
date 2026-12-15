@@ -28,9 +28,9 @@ describe('WitnessInvitePage', () => {
   it('states the duty, then accepts and confirms calmly', async () => {
     const accept = vi.spyOn(ApiService, 'acceptWitnessInvitation').mockResolvedValue({} as never);
     renderAt('inv1');
-    expect(await screen.findByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a witness.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'r.okafor@gmail.com is asking you to be a keyholder.' })).toBeInTheDocument();
     expect(screen.getByText('Together with others they name, you could release their items to the people they chose. You will never be able to read those items yourself unless you are also a recipient.')).toBeInTheDocument();
-    expect(screen.getByText('Witness invitation · 13 Oct 2026')).toBeInTheDocument();
+    expect(screen.getByText('Keyholder invitation · 13 Oct 2026')).toBeInTheDocument();
     expect(accept).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Accept the duty' }));

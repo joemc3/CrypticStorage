@@ -34,4 +34,4 @@ What is true today, verified by CI:
 
 ## Roadmap
 
-The order of work is section 12 of [`docs/superpowers/specs/2026-10-14-product-core-design.md`](docs/superpowers/specs/2026-10-14-product-core-design.md). The product is a safe, not a drive: no recovery by design, handoff rules per item released by a dead-man timer or a witness quorum, irreversible acts shown one fact per screen. Anything written here before 2026-10-14 that contradicts the spec is superseded by it.
+The order of work is section 12 of [`docs/superpowers/specs/2026-10-14-product-core-design.md`](docs/superpowers/specs/2026-10-14-product-core-design.md). The product is a safe, not a drive: no recovery by design, handoff rules per item released by a dead-man timer or a keyholder quorum, irreversible acts shown one fact per screen. Anything written here before 2026-10-14 that contradicts the spec is superseded by it.

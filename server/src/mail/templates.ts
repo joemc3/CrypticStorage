@@ -8,7 +8,7 @@ export function verifyEmail(link: string): { subject: string; text: string } {
 
 export function witnessInvitation(ownerName: string, link: string): { subject: string; text: string } {
   return {
-    subject: `${ownerName} asked you to be a witness`,
+    subject: `${ownerName} asked you to be a keyholder`,
     text: `Together with others they name, you could release their items to the people they chose, and you could never read those items yourself. Open the link to accept or decline.\n\n${link}\n`,
   };
 }
@@ -98,15 +98,15 @@ export function mailTime(d: Date): string {
 
 export function requestOpenedOwner(i: { witness: string; time: string; k: number; link: string }): { subject: string; text: string } {
   return {
-    subject: 'A witness asked to release your items',
-    text: `${i.witness} opened a release request at ${i.time}. Sign in to cancel it; if ${i.k} witnesses vote first, what you marked is released.\n\n${i.link}\n`,
+    subject: 'A keyholder asked to release your items',
+    text: `${i.witness} opened a release request at ${i.time}. Sign in to cancel it; if ${i.k} keyholders vote first, what you marked is released.\n\n${i.link}\n`,
   };
 }
 
 export function requestOpenedWitness(i: { witness: string; owner: string; link: string }): { subject: string; text: string } {
   return {
     subject: `${i.witness} asked to release ${i.owner}'s items`,
-    text: `You can add your vote or refuse. If ${i.owner} signs in, the request is cancelled.\n\n${i.link}\n`,
+    text: `You can add your vote, or leave it. If ${i.owner} signs in, the request is cancelled.\n\n${i.link}\n`,
   };
 }
 
@@ -119,8 +119,8 @@ export function voteAdded(i: { witness: string; time: string; count: number; k: 
 
 export function releaseCompleted(i: { k: number; time: string; link: string }): { subject: string; text: string } {
   return {
-    subject: 'Your witnesses released your items',
-    text: `${i.k} witnesses voted, and what you marked went to the people you named at ${i.time}. Your own copies are unchanged.\n\n${i.link}\n`,
+    subject: 'Your keyholders released your items',
+    text: `${i.k} keyholders voted, and what you marked went to the people you named at ${i.time}. Your own copies are unchanged.\n\n${i.link}\n`,
   };
 }
 

@@ -6,6 +6,6 @@ export const WITNESSES = [
   { id: 'ben', name: 'Ben', initial: 'B' },
   { id: 'cy', name: 'Cy', initial: 'C' },
 ] as const;
-export const ITEM = { name: 'Estate papers', detail: 'Folder · 4 files' };
+export const ITEM = { name: 'Recovery codes', detail: 'Folder · 4 files' };
 export const PERIOD_DAYS = 90;
 export const THRESHOLD = 2;

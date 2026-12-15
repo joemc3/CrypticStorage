@@ -61,11 +61,11 @@ describe('opening a request', () => {
 
     const ownerMail = mailsTo(s.w.owner, 'opened a release request');
     expect(ownerMail).toHaveLength(1);
-    expect(ownerMail[0]!.subject).toBe('A witness asked to release your items');
-    expect(ownerMail[0]!.text).toMatch(/opened a release request at \d{1,2} \w{3} \d{4}, \d{2}:\d{2} UTC\. Sign in to cancel it; if 2 witnesses vote first/);
+    expect(ownerMail[0]!.subject).toBe('A keyholder asked to release your items');
+    expect(ownerMail[0]!.text).toMatch(/opened a release request at \d{1,2} \w{3} \d{4}, \d{2}:\d{2} UTC\. Sign in to cancel it; if 2 keyholders vote first/);
     expect(ownerMail[0]!.text).toContain('/login');
     for (const other of [w1, w2]) {
-      const m = mailsTo(other, 'You can add your vote or refuse');
+      const m = mailsTo(other, 'You can add your vote, or leave it');
       expect(m).toHaveLength(1);
       expect(m[0]!.subject).toContain("'s items");
       expect(m[0]!.text).toContain('/dashboard');
@@ -134,7 +134,7 @@ describe('voting and release', () => {
     const m = mailsTo(s.w.owner, 'Release request: 1 of 2 votes');
     expect(m).toHaveLength(1);
     expect(m[0]!.text).toMatch(/added a vote at .* UTC\. Sign in now to cancel the request\./);
-    expect(mailsTo(s.w.owner, 'Your witnesses released your items')).toHaveLength(0);
+    expect(mailsTo(s.w.owner, 'Your keyholders released your items')).toHaveLength(0);
 
     expect(await ruleState(s.ruleId)).toBe('active');
     const forMe = await api().get('/api/handoff/for-me').set(bearer(s.w.recipient)).expect(200);
@@ -160,9 +160,9 @@ describe('voting and release', () => {
     expect(row.state).toBe('completed');
     expect(row.closedAt).not.toBeNull();
 
-    const completed = mailsTo(s.w.owner, 'Your witnesses released your items');
+    const completed = mailsTo(s.w.owner, 'Your keyholders released your items');
     expect(completed).toHaveLength(1);
-    expect(completed[0]!.text).toMatch(/^2 witnesses voted, and what you marked went to the people you named at .* UTC\. Your own copies are unchanged\./);
+    expect(completed[0]!.text).toMatch(/^2 keyholders voted, and what you marked went to the people you named at .* UTC\. Your own copies are unchanged\./);
     expect(mailsTo(s.w.owner, 'Release request:')).toHaveLength(0);
     const toRecipient = mailsTo(s.w.recipient, 'has handed something to you');
     expect(toRecipient).toHaveLength(1);
@@ -309,7 +309,7 @@ describe('voting and release', () => {
     const results = await Promise.all(s.w.witnesses.map((wit) => vote(wit, id, fullVote(s)).set('Connection', 'close')));
     expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
     expect(await ruleState(s.ruleId)).toBe('released_quorum');
-    expect(mailsTo(s.w.owner, 'Your witnesses released your items')).toHaveLength(1);
+    expect(mailsTo(s.w.owner, 'Your keyholders released your items')).toHaveLength(1);
     expect(mailsTo(s.w.recipient, 'has handed something to you')).toHaveLength(1);
     expect(await auditRows({ action: 'handoff.rule.released_quorum', resourceId: s.ruleId })).toHaveLength(1);
   });

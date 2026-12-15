@@ -92,7 +92,7 @@ const Flow: React.FC<{ intent: FlowIntent; onClose: () => void; onChanged: () =>
       <FullScreen>
         <OneFact
           eyebrow={`Handoff rule · ${item.name} · ${periodLabel(draft.periodDays)}`}
-          fact={`On ${formatDay(addDays(new Date(), draft.periodDays))}, or sooner if your witnesses agree, ${names} will receive ${item.name}.`}
+          fact={`On ${formatDay(addDays(new Date(), draft.periodDays))}, or sooner if your keyholders agree, ${names} will receive ${item.name}.`}
           supporting="You will be reminded before then. Signing in resets the clock."
           action={{ label: 'Create', onClick: () => void create(), disabled: busy }}
           back={() => setStage('sheet')}

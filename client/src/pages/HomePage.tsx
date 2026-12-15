@@ -7,7 +7,7 @@ const PROMISES: Array<[string, string]> = [
   ['The server holds nothing it can read.', 'A database dump, a stolen disk or a root shell on the host yields ciphertext.'],
   ['Sharing needs no second secret.', 'Pick a person with an account. They open it with their own login.'],
   ['Links exist, and know their place.', 'For people without an account. The key rides in the link, with an optional password, expiry and download limit.'],
-  ['Anything can be handed on.', 'Name who receives an item and what releases it: a timer you reset by showing up, or witnesses who agree it is time.'],
+  ['Anything can be handed on.', 'Name who receives an item and what releases it: a timer you reset by showing up, or keyholders who agree it is time.'],
   ['There is no recovery.', 'Forget the password and the contents are gone. A handoff rule is the only way anyone else reads an item, and only on your terms.'],
 ];
 

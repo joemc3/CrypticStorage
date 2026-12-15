@@ -19,6 +19,7 @@ import { useUIStore, type Theme } from '../stores/ui.store';
 import CryptoService from '../services/crypto.service';
 import ApiService, { type StorageStats, type WitnessSet } from '../services/api.service';
 import { formatFileSize } from '../services/file.service';
+import { quorumLine } from '../components/handoff/format';
 
 type SettingsSection = 'profile' | 'password' | 'fingerprint' | 'two-factor' | 'witnesses' | 'look' | 'storage' | 'delete';
 
@@ -137,13 +138,14 @@ export const SettingsPage: React.FC = () => {
   const witnesses = (witnessSet?.witnesses ?? []).filter((w) => w.status === 'invited' || w.status === 'accepted');
   const witnessesAccepted = witnesses.filter((w) => w.status === 'accepted').length;
   const witnessesPending = witnesses.length - witnessesAccepted;
+  const quorumLineText = witnessSet ? quorumLine({ threshold: witnessSet.threshold, accepted: witnessesAccepted, pending: witnessesPending }) : '';
   const witnessLine = witnessError
-    ? 'Could not load your witnesses.'
+    ? 'Could not load your keyholders.'
     : !witnessSet
       ? ''
       : witnesses.length === 0
-      ? 'No witnesses are set.'
-      : `Any ${witnessSet?.threshold} of ${witnesses.length} can release what you marked. ${witnessesAccepted} accepted, ${witnessesPending} pending.`;
+      ? 'No keyholders are set.'
+      : witnessesAccepted >= Math.max(2, witnessSet.threshold) ? `${quorumLineText} can release what you marked.` : `${quorumLineText}.`;
   const themeName = THEME_OPTIONS.find((o) => o.id === theme)?.name ?? 'System';
 
   const sectionClass = (id: SettingsSection) =>
@@ -159,8 +161,8 @@ export const SettingsPage: React.FC = () => {
     { id: 'two-factor', label: 'Two-factor', value: user?.twoFactorEnabled ? 'On' : 'Off' },
     {
       id: 'witnesses',
-      label: 'Witnesses',
-      value: witnessError ? 'Could not load' : !witnessSet ? undefined : witnesses.length === 0 ? 'None set' : `Any ${witnessSet?.threshold} of ${witnesses.length}${witnessesPending ? ` · ${witnessesPending} pending` : ''}`,
+      label: 'Keyholders',
+      value: witnessError ? 'Could not load' : !witnessSet ? undefined : witnesses.length === 0 ? 'None set' : quorumLineText,
     },
     { id: 'look', label: 'Lock and look', value: `${lockMinutes} ${lockMinutes === 1 ? 'minute' : 'minutes'} · ${themeName} theme` },
     { id: 'storage', label: 'Storage', value: `${formatFileSize(used)} of ${formatFileSize(limit)}` },
@@ -238,11 +240,11 @@ export const SettingsPage: React.FC = () => {
           </section>
 
           <section aria-labelledby="set-witnesses" className={sectionClass('witnesses')}>
-            <h2 id="set-witnesses" className={headingClass}>Witnesses</h2>
+            <h2 id="set-witnesses" className={headingClass}>Keyholders</h2>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-ink-2">{witnessLine}</p>
               <Button variant="secondary" size="sm" onClick={() => navigate('/settings/witnesses')}>
-                Manage witnesses
+                Manage keyholders
               </Button>
             </div>
           </section>

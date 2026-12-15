@@ -396,7 +396,7 @@ const AgreementMeter: React.FC = () => {
 const QuorumSketch: React.FC = () => (
   <SketchPage
     title="2 of 3"
-    answers={'Answers: "2 of 3" as text means nothing to a newcomer. Stand-in for Settings › Witnesses, where you choose how many must agree.'}
+    answers={'Answers: "2 of 3" as text means nothing to a newcomer. Stand-in for Settings › Keyholders, where you choose how many must agree.'}
   >
     <Variant id="a" label="Slots in the lock" approach="the lock has one slot per piece it needs; try − / +">
       <SlotsInTheLock />

@@ -37,7 +37,7 @@ const FACTS: Record<1 | 2 | 3, { fact: string; supporting: string }> = {
     supporting: 'Your email is part of how your keys are derived. Choose the one you will still have in ten years.',
   },
   3: {
-    fact: 'Your witnesses can release your items without you.',
+    fact: 'Your keyholders can release your items without you.',
     supporting:
       'You will choose them later. Any k of n of them, together, can hand your items to the people you name. Choose people you would trust with a key to your house.',
   },

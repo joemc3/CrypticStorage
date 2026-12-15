@@ -116,7 +116,7 @@ function assertPeriod(periodDays: number): void {
  */
 function assertThreshold(current: number, given: number): void {
   if (given !== current) {
-    throw new AppError(409, 'Your witness threshold changed. Read your witnesses again and re-split.', 'THRESHOLD_CHANGED');
+    throw new AppError(409, 'Your keyholder threshold changed. Read your keyholders again and re-split.', 'THRESHOLD_CHANGED');
   }
 }
 
@@ -124,7 +124,7 @@ function assertThreshold(current: number, given: number): void {
 async function readyWitnessIds(tx: Tx, ownerId: string, threshold: number): Promise<string[]> {
   const accepted = await tx.witness.findMany({ where: { ownerId, status: 'accepted' }, select: { witnessUserId: true } });
   if (accepted.length < env.WITNESS_MIN_N || accepted.length < 2 || threshold > accepted.length) {
-    throw fail('WITNESSES_NOT_READY', 'Your witnesses must have accepted, and be at least as many as the threshold');
+    throw fail('WITNESSES_NOT_READY', 'Your keyholders must have accepted, and be at least as many as the threshold');
   }
   return accepted.map((w) => w.witnessUserId);
 }
@@ -132,10 +132,10 @@ async function readyWitnessIds(tx: Tx, ownerId: string, threshold: number): Prom
 function assertShares(witnessIds: string[], shares: ShareInput[], threshold: number): void {
   const given = new Set(shares.map((s) => s.witnessUserId));
   const exact = shares.length === witnessIds.length && given.size === witnessIds.length && witnessIds.every((id) => given.has(id));
-  if (!exact) throw fail('COVERAGE_SHARES', 'Shares must cover exactly your accepted witnesses, one each');
+  if (!exact) throw fail('COVERAGE_SHARES', 'Shares must cover exactly your accepted keyholders, one each');
   const indexes = new Set(shares.map((s) => s.shareIndex));
   if (indexes.size !== shares.length || shares.some((s) => s.shareIndex < 1 || s.shareIndex > shares.length)) {
-    throw fail('SHARE_INDEX', 'Share indexes must be distinct and between 1 and the number of witnesses');
+    throw fail('SHARE_INDEX', 'Share indexes must be distinct and between 1 and the number of keyholders');
   }
   if (shares.length < threshold) throw fail('SHARES_BELOW_THRESHOLD', 'There must be at least as many shares as the threshold');
 }
@@ -147,7 +147,7 @@ function assertShares(witnessIds: string[], shares: ShareInput[], threshold: num
 function assertWitnessNotRecipient(witnessIds: string[], recipientIds: string[]): void {
   if (env.WITNESS_MAY_BE_RECIPIENT) return;
   const overlap = recipientIds.some((id) => witnessIds.includes(id));
-  if (overlap) throw fail('WITNESS_IS_RECIPIENT', 'This server does not allow a witness to also be a recipient');
+  if (overlap) throw fail('WITNESS_IS_RECIPIENT', 'This server does not allow a keyholder to also be a recipient');
 }
 
 /** Ready files a rule on this target covers. A folder covers its whole subtree. */

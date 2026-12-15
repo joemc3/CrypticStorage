@@ -1,5 +1,5 @@
 /**
- * Concept sketches: proposals for showing a witness, k-of-n and the timer with motion and few
+ * Concept sketches: proposals for showing a keyholder, k-of-n and the timer with motion and few
  * words, for the owner's reaction. Not part of the product. The production build never sees this
  * folder: it has its own entry (sketches/index.html) and its own Vite config (vite.sketches.config.ts).
  * Made-up data only; nothing here talks to a server.
@@ -14,10 +14,10 @@ import TimerSketch from './timer/TimerSketch';
 import Walkthrough from './walkthrough/Walkthrough';
 
 export const SKETCHES = [
-  { path: 'witness', title: 'A witness', point: '"People aren\'t even going to realize what a witness is."', Component: WitnessSketch },
+  { path: 'witness', title: 'A keyholder', point: '"People aren\'t even going to realize what a witness is."', Component: WitnessSketch },
   { path: 'k-of-n', title: '2 of 3', point: '"2 of 3" as text means nothing to a newcomer.', Component: QuorumSketch },
   { path: 'timer', title: 'The timer and the check-in', point: 'The timer as a clock you reset by checking in.', Component: TimerSketch },
-  { path: 'walkthrough', title: 'A release, acted out', point: 'A first-run walk-through: the owner goes quiet, the witnesses confirm, the recipient opens the item.', Component: Walkthrough },
+  { path: 'walkthrough', title: 'A release, acted out', point: 'A first-run walk-through: the owner goes quiet, the keyholders confirm, the recipient opens the item.', Component: Walkthrough },
 ] as const;
 
 const route = () => window.location.hash.replace(/^#\/?/, '').split('?')[0];

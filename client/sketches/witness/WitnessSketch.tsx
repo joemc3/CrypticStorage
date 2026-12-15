@@ -37,7 +37,7 @@ const KeySplits: React.FC = () => {
   return (
     <StandIn crumbs={['Settings', w.Witnesses]} title={w.Witnesses} data="witness-a">
       <Sentence>
-        A {w.witness} keeps one piece of a key. Alone it opens nothing; enough together pass your papers to {RECIPIENT.name}.
+        A {w.witness} keeps one piece of a key. Alone it opens nothing; enough together pass your things to {RECIPIENT.name}.
       </Sentence>
       <Scene
         label={`Your key splits into three pieces; ${WITNESSES.map((x) => x.name).join(', ')} each keep one. ${WITNESSES[0].name}'s piece alone does not open the lock. ${WITNESSES[0].name} and ${WITNESSES[1].name} together open it, and ${ITEM.name} go to ${RECIPIENT.name}.`}
@@ -59,7 +59,7 @@ const KeySplits: React.FC = () => {
           <Person name={RECIPIENT.name} initial={RECIPIENT.initial} tone={together ? 'info' : 'muted'} size={40} label={together ? 'receives them' : undefined} />
         </div>
 
-        {/* The papers travel to the recipient once the lock opens */}
+        {/* The things travel to the recipient once the lock opens */}
         <AnimatePresence>
           {together && (
             <motion.div
@@ -158,7 +158,7 @@ const InTheList: React.FC = () => {
   return (
     <StandIn crumbs={['Settings', w.Witnesses]} title={w.Witnesses} data="witness-b">
       <Sentence>
-        Each {w.witness} holds a piece of your key. None can read your papers; together they can pass them to {RECIPIENT.name}.
+        Each {w.witness} holds a piece of your key. None can read your things; together they can pass them to {RECIPIENT.name}.
       </Sentence>
       <ul role="list" className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line">
         {WITNESSES.map((x, i) => {
@@ -196,7 +196,7 @@ const InTheList: React.FC = () => {
           );
         })}
       </ul>
-      {/* What the pieces are for: two of them together open the papers for the recipient */}
+      {/* What the pieces are for: two of them together open the things for the recipient */}
       <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
         <Lock size={30} open={together} className={together ? 'text-info-text' : 'text-ink-3'} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -229,7 +229,7 @@ const InTheList: React.FC = () => {
 };
 
 const WitnessSketch: React.FC = () => (
-  <SketchPage title="A witness" answers={'Answers: "People aren\'t even going to realize what a witness is." Stand-in for Settings › Witnesses, where the idea first meets you in use.'}>
+  <SketchPage title="A keyholder" answers={'Answers: "People aren\'t even going to realize what a witness is." Stand-in for Settings › Keyholders, where the idea first meets you in use.'}>
     <Variant id="a" label="The key splits" approach="a scene: your key breaks into pieces that go to people">
       <KeySplits />
     </Variant>

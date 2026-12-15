@@ -72,8 +72,8 @@ const WitnessInvitePage: React.FC = () => {
     const { ownerName, invitedAt } = view;
     return (
       <OneFact
-        eyebrow={`Witness invitation · ${formatDate(invitedAt)}`}
-        fact={`${ownerName} is asking you to be a witness.`}
+        eyebrow={`Keyholder invitation · ${formatDate(invitedAt)}`}
+        fact={`${ownerName} is asking you to be a keyholder.`}
         supporting="Together with others they name, you could release their items to the people they chose. You will never be able to read those items yourself unless you are also a recipient."
         action={{ label: 'Accept the duty', onClick: () => void respond('accept', ownerName), disabled: busy }}
         back={() => void respond('decline', ownerName)}
@@ -92,7 +92,7 @@ const WitnessInvitePage: React.FC = () => {
           <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent-soft text-accent-text">
             <CheckIcon className="h-7 w-7" aria-hidden="true" />
           </span>
-          <h1 className="text-2xl font-semibold leading-[30px] tracking-[-.01em] text-ink">You are a witness for {view.ownerName}.</h1>
+          <h1 className="text-2xl font-semibold leading-[30px] tracking-[-.01em] text-ink">You are a keyholder for {view.ownerName}.</h1>
           <p className="text-ink-2">Nothing is needed from you now. If the time comes, you can request a release from your dashboard.</p>
           <Link to="/dashboard" className={primaryLink}>
             Go to dashboard

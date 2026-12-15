@@ -137,7 +137,7 @@ describe('DashboardPage', () => {
     expect(within(section).getByRole('link', { name: 'Read the notice from tom.becker@icloud.com' })).toHaveAttribute('href', '/notice/n1');
     expect(within(section).getByText('Mum has released something to you.')).toBeInTheDocument();
     expect(within(section).getByRole('link', { name: 'Open what Mum released' })).toHaveAttribute('href', '/shared');
-    expect(await screen.findByRole('link', { name: /Witnesses: 2 of 3, 2 accepted/ })).toHaveAttribute('href', '/settings/witnesses');
+    expect(await screen.findByRole('link', { name: /Keyholders: Any 2 of 2, 1 more invited/ })).toHaveAttribute('href', '/settings/witnesses');
   });
 
   it('draws no For you section when nothing is waiting', async () => {
@@ -163,7 +163,7 @@ describe('DashboardPage', () => {
       },
     ]);
     renderPage();
-    const witnessFor = await screen.findByRole('region', { name: 'You are a witness for' });
+    const witnessFor = await screen.findByRole('region', { name: 'You are a keyholder for' });
     expect(within(witnessFor).getByText('No release request is open.')).toBeInTheDocument();
     const notice = await screen.findByRole('status', { name: 'Release notice' });
     expect(within(notice).getByText('Your sign-in cancelled a release request.')).toBeInTheDocument();

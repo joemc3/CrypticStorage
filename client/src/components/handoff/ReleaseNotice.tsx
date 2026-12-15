@@ -25,7 +25,7 @@ const WINDOW_MS = 14 * 86_400_000;
 /** The last line of the timeline: how the request ended, by state and reason. */
 function ending(request: OwnerReleaseRequest, when: string): { line: string; head: string } {
   if (request.state === 'completed') {
-    return { line: `Your witnesses released your items · ${when}. Your own copies are unchanged.`, head: '' };
+    return { line: `Your keyholders released your items · ${when}. Your own copies are unchanged.`, head: '' };
   }
   switch (request.reason) {
     case 'owner_change':
@@ -34,7 +34,7 @@ function ending(request: OwnerReleaseRequest, when: string): { line: string; hea
       return { line: `A release request could not complete · ${when}. Nothing was released.`, head: 'A release request could not complete.' };
     default:
       return {
-        line: `Your sign-in cancelled a release request · ${when}. Your witnesses have been told. Nothing was released.`,
+        line: `Your sign-in cancelled a release request · ${when}. Your keyholders have been told. Nothing was released.`,
         head: 'Your sign-in cancelled a release request.',
       };
   }
@@ -66,7 +66,7 @@ export function ownerNotices(requests: OwnerReleaseRequest[], rules: HandoffRule
       notices.push({
         id: `request:${request.id}`,
         at: request.closedAt,
-        head: `${itemNames} ${one ? 'was' : 'were'} released by your witnesses.`,
+        head: `${itemNames} ${one ? 'was' : 'were'} released by your keyholders.`,
         sub: to ? `${one ? 'It' : 'They'} went to ${to}.` : 'They went to the people you named.',
         lines,
       });
@@ -77,7 +77,7 @@ export function ownerNotices(requests: OwnerReleaseRequest[], rules: HandoffRule
         head: end.head,
         sub: 'Nothing was released.',
         lines,
-        link: { to: '/settings/witnesses', label: 'See your witnesses' },
+        link: { to: '/settings/witnesses', label: 'See your keyholders' },
       });
     }
   }

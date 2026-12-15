@@ -32,7 +32,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     setBusy(true);
     try {
       await openRequest(intent.owner.id);
-      toast.success('The request is open.', `${name} and the other witnesses have been told.`);
+      toast.success('The request is open.', `${name} and the other keyholders have been told.`);
       onChanged();
       onClose();
     } catch (error) {
@@ -72,9 +72,9 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     return (
       <FullScreen>
         <OneFact
-          eyebrow="Witness · open a release request"
+          eyebrow="Keyholder · open a release request"
           fact={`You are asking to release ${name}'s items now.`}
-          supporting={`${name} and the other witnesses will be told. If ${name} signs in, the request is cancelled.`}
+          supporting={`${name} and the other keyholders will be told. If ${name} signs in, the request is cancelled.`}
           action={{ label: 'Open the request', onClick: () => void open(), disabled: busy }}
           back={onClose}
           backLabel="Not now"
@@ -88,7 +88,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
   return (
     <FullScreen>
       <OneFact
-        eyebrow={`Witness · vote ${request.votes.length + 1} of ${request.requiredVotes}`}
+        eyebrow={`Keyholder · vote ${request.votes.length + 1} of ${request.requiredVotes}`}
         fact={`Add your vote to release ${name}'s items.`}
         supporting={`Once ${request.requiredVotes} votes are in, the items go to the people ${name} chose. This cannot be undone.`}
         action={{ label: 'Add my vote', onClick: () => void addVote(), disabled: busy, danger: true }}

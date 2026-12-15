@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { TestNotice } from './TestNotice';
 
 describe('TestNotice', () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it('shows nothing by default', () => {
     const { container } = render(<TestNotice />);

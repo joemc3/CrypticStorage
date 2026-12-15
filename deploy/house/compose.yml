@@ -4,7 +4,7 @@
 
 services:
   api:
-    image: localhost/crypticstorage-house-api:current
+    image: localhost/crypticstorage-house-api:${HOUSE_VERSION}
     environment:
       # APP_URL is the address people use; this also allows the one on this machine.
       CORS_ORIGINS: http://localhost:${HOUSE_WEB_PORT}
@@ -22,7 +22,7 @@ services:
         ipv4_address: 10.193.30.10
 
   web:
-    image: localhost/crypticstorage-house-web:current
+    image: localhost/crypticstorage-house-web:${HOUSE_VERSION}
     # This machine, and its address on the home network for the proxy that gives the app its
     # name and certificate. The machine's firewall lets only that proxy in (README.md).
     ports: !override

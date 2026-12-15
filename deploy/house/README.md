@@ -49,7 +49,7 @@ An update builds first and only then stops the old version, so it is away for le
 
 | What | Where |
 |---|---|
-| The deployed code, exported from git | `~/.local/share/crypticstorage-house/app`, its commit in `.commit`; the version before it in `previous` beside it |
+| The deployed code, exported from git | `~/.local/share/crypticstorage-house/`: a folder per commit in `versions`; `app` links to the one that runs, `good` to the last one that started |
 | Secrets and settings, made on the first run | `~/.config/crypticstorage-house/env` (never in git) |
 | What starts it at boot | `~/.config/systemd/user/crypticstorage-house.service` |
 | The data | Podman volumes `crypticstorage-house_postgres_data`, `_storage_data` and `_mail_data`; not backed up |

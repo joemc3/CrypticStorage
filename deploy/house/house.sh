@@ -15,7 +15,9 @@ set -euo pipefail
 PROJECT=crypticstorage-house
 UNIT=$PROJECT.service
 BASE="$HOME/.local/share/$PROJECT"
-APP="$BASE/app"
+VERSIONS="$BASE/versions" # one directory per deployed commit; its images carry the commit as their tag
+APP="$BASE/app"           # link to the version that runs
+GOOD="$BASE/good"         # link to the last version that started; never deleted
 ENV_FILE="$HOME/.config/$PROJECT/env"
 UNIT_DIR="$HOME/.config/systemd/user"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,12 +28,14 @@ die() { echo "house: $*" >&2; exit 1; }
 compose() {
   # Compose prefers shell variables over the env file; the deployment's must come from the file,
   # so it gets none of the shell's.
-  env -i HOME="$HOME" PATH="$PATH" DOCKER_HOST="$DOCKER_HOST" \
+  env -i HOME="$HOME" PATH="$PATH" DOCKER_HOST="$DOCKER_HOST" HOUSE_VERSION="$(version "$APP")" \
     docker compose -p "$PROJECT" --project-directory "$APP" --env-file "$ENV_FILE" \
     -f "$APP/docker-compose.yml" -f "$APP/deploy/house/compose.yml" "$@"
 }
 
 need_deployed() { [[ -f "$APP/docker-compose.yml" && -f "$ENV_FILE" ]] || die "nothing deployed yet; run: house.sh update"; }
+
+version() { basename "$(readlink "$1")"; }
 
 setting() { sed -n "s/^$1=//p" "$ENV_FILE"; }
 
@@ -61,14 +65,14 @@ EOF
   echo "house: wrote $ENV_FILE with new secrets; home network address $lan"
 }
 
-build() { # SERVICE SOURCE_DIR [ARGS...]
-  local name="$1" dir="$2"
-  shift 2
+build() { # SERVICE COMMIT SOURCE_DIR [ARGS...]
+  local name="$1" commit="$2" dir="$3"
+  shift 3
   local log="$BASE/build-$name.log"
   # --format docker keeps the Dockerfiles' HEALTHCHECK, which the OCI format drops. --layers=false
   # leaves no build layers behind; they would pile up with every update.
-  CONTAINERS_REGISTRIES_CONF="$BASE/next/deploy/house/registries.conf" \
-    podman build --format docker --layers=false "$@" -t "localhost/$PROJECT-$name:next" "$dir" >"$log" 2>&1 ||
+  CONTAINERS_REGISTRIES_CONF="$VERSIONS/$commit/deploy/house/registries.conf" \
+    podman build --format docker --layers=false "$@" -t "localhost/$PROJECT-$name:$commit" "$dir" >"$log" 2>&1 ||
     { tail -n 40 "$log" >&2; die "the $name image did not build (all of it: $log); what was running still runs"; }
 }
 
@@ -79,52 +83,49 @@ update() {
   commit="$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}")" || die "no such commit: $ref"
   git -C "$repo" cat-file -e "$commit:deploy/house/compose.yml" 2>/dev/null || die "$ref has no deploy/house"
 
-  rm -rf "$BASE/next"
-  mkdir -p "$BASE/next" "$UNIT_DIR"
-  git -C "$repo" archive "$commit" | tar -x -C "$BASE/next"
+  local new="$VERSIONS/$commit"
+  mkdir -p "$VERSIONS" "$UNIT_DIR"
+  if [[ ! -d "$new" ]]; then # a commit never changes, and the one that runs must keep its files
+    rm -rf "$BASE/export"
+    mkdir "$BASE/export"
+    git -C "$repo" archive "$commit" | tar -x -C "$BASE/export"
+    mv "$BASE/export" "$new"
+  fi
   make_env
 
   echo "house: building ${commit:0:7} ($ref)"
-  build api "$BASE/next/server"
-  build web "$BASE/next/client" --build-arg VITE_TEST_NOTICE=true --build-arg "VITE_TEST_MAIL_URL=$(setting HOUSE_MAIL_URL)"
+  build api "$commit" "$new/server"
+  build web "$commit" "$new/client" --build-arg VITE_TEST_NOTICE=true --build-arg "VITE_TEST_MAIL_URL=$(setting HOUSE_MAIL_URL)"
 
   # Everything is built; only now touch what is running.
-  take_away "$BASE/previous" previous
-  if [[ -d "$APP" ]]; then
-    stop_and_remove
-    move_version "$APP" current "$BASE/previous" previous
-  fi
-  move_version "$BASE/next" next "$APP" current
-  echo "$commit" >"$APP/.commit"
-  if start; then
+  if switch_to "$new"; then
+    ln -sfn "$new" "$GOOD"
+    remove_other_versions
     status
     return
   fi
   journalctl --user -u "$UNIT" -n 30 --no-pager -o cat >&2 || true
-  [[ -d "$BASE/previous" ]] || die "${commit:0:7} did not start, and there is no version before it"
-  echo "house: ${commit:0:7} did not start; going back to the version before it" >&2
-  stop_and_remove
-  take_away "$APP" current
-  move_version "$BASE/previous" previous "$APP" current
-  start || die "the version before it did not start either"
+  [[ -L "$GOOD" && "$(version "$GOOD")" != "$commit" ]] || die "${commit:0:7} did not start, and there is no other version to go back to"
+  echo "house: ${commit:0:7} did not start; going back to $(version "$GOOD")" >&2
+  switch_to "$(readlink "$GOOD")" || die "that one did not start either"
+  remove_other_versions
   status
-  die "${commit:0:7} did not start; the version before it runs again"
+  die "${commit:0:7} did not start. The version before it runs again; the database stays as the new one left it."
 }
 
-# A version is a copy of the code and the two images built from it.
-move_version() { # FROM_DIR FROM_TAG TO_DIR TO_TAG
-  local name
-  for name in api web; do
-    podman tag "localhost/$PROJECT-$name:$2" "localhost/$PROJECT-$name:$4"
-    podman untag "localhost/$PROJECT-$name:$2" "localhost/$PROJECT-$name:$2"
+switch_to() { # VERSION_DIR; callers test it, and bash ignores `set -e` in there, so everything is chained
+  { [[ ! -L "$APP" ]] || stop_and_remove; } && ln -sfn "$1" "$APP" && start
+}
+
+# Everything but the version that runs and the last good one.
+remove_other_versions() {
+  local dir commit name
+  for dir in "$VERSIONS"/*; do
+    commit="$(basename "$dir")"
+    [[ "$commit" != "$(version "$APP")" && "$commit" != "$(version "$GOOD")" ]] || continue
+    for name in api web; do podman rmi --ignore "localhost/$PROJECT-$name:$commit" >/dev/null; done
+    rm -rf "$dir"
   done
-  mv "$1" "$3"
-}
-
-take_away() { # DIR TAG
-  local name
-  rm -rf "$1"
-  for name in api web; do podman rmi --ignore "localhost/$PROJECT-$name:$2" >/dev/null; done
 }
 
 # The containers go and the volumes stay: after a network change, reused containers lose their names.
@@ -133,7 +134,7 @@ stop_and_remove() {
   compose down --remove-orphans
 }
 
-start() { # chained: callers test it, and bash ignores `set -e` in there
+start() { # chained, as switch_to
   cp "$APP/deploy/house/$UNIT" "$UNIT_DIR/$UNIT" &&
     systemctl --user daemon-reload &&
     systemctl --user enable --quiet "$UNIT" &&
@@ -169,7 +170,7 @@ wipe() {
 
 status() {
   need_deployed
-  echo "commit:  $(cat "$APP/.commit")"
+  echo "commit:  $(version "$APP")"
   echo "app:     $(setting APP_URL)  (here: http://localhost:$(setting HOUSE_WEB_PORT))"
   echo "inbox:   $(setting HOUSE_MAIL_URL)  (here: http://localhost:$(setting HOUSE_MAIL_PORT))"
   echo "at boot: $(systemctl --user is-enabled "$UNIT" 2>/dev/null || true)"

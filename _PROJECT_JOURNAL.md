@@ -25,8 +25,9 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end; `make check` runs what the four CI jobs run, locally, in about six minutes |
 | Design | applied and extended to the handoff screens; deviations in `docs/design/decisions.md`; the owner's screenshot review is pending |
 | Usability | first owner run (2026-10-19): too much text, the concepts (witness, k-of-n, timer) do not land, needs motion; not in a usable spot. Notes in `docs/notes/2026-10-19-usability-and-test-hosting.md` |
+| Sketches | `client/sketches/`, out of the production build and the Docker context: witness, "2 of 3" and timer in two versions each, plus a seven-scene walk-through of a release; every one passes the newcomer test. `make sketches` shows them; the page for the owner is `docs/design/sketches/README.md` |
 | Local mail | with `MAIL_DRIVER=log` nobody can complete email verification or open a witness invite: the log driver logs only the envelope and the outbox route is test-only |
-| Branch | `chore/check-target` (from `main` at 89b9409): `make check`, PR open |
+| Branch | `chore/check-target` (from `main` at 89b9409): `make check`, PR #12 open. `design/concept-sketches` (from `chore/check-target`): the sketches, a draft PR for the owner's reaction, not for merge |
 
 ## Next steps
 
@@ -39,7 +40,9 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 - [x] Owner reviewed and merged PR #9 (2026-10-15); `feat/handoff` deleted.
 - [ ] Owner merges the `make check` PR (`chore/check-target`).
 - [ ] Owner adds their further thoughts to `docs/notes/2026-10-19-usability-and-test-hosting.md` and answers its open questions (which VPS and subdomain, first testers, rework before or after a test deploy, plainer names).
-- [ ] Usability rework ahead of feature work: fewer words, animations that show witnesses, k-of-n and the timer, a first-run walk-through. Brainstorm and design pass first, no code until the owner signs off.
+- [x] Concept sketches for witnesses, "2 of 3", the timer and a first-run walk-through, newcomer-tested (2026-12-12); draft PR from `design/concept-sketches`.
+- [ ] Owner reacts to the sketches (`docs/design/sketches/README.md`, or `make sketches`): which version of each, the plainer names, the four assumptions. The reaction is the brief for the rework.
+- [ ] Usability rework ahead of feature work: fewer words, animations that show witnesses, k-of-n and the timer, a first-run walk-through, built into the real screens from the chosen sketches.
 - [ ] Make local and test-deploy email work for verification and witness invites; the owner rejected both the full-body log driver and a verification-off switch, so decide it together with the test-hosting mail choice.
 - [ ] Test deployment on one of the owner's VPSs behind Pangolin (HTTPS is required for WebCrypto); no Supabase needed. Checklist in the notes file.
 - [x] Owner merged the `make tidy` PR (#10, 2026-10-15).
@@ -101,9 +104,27 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | 2026-10-19 | No quick fix for local email verification: neither logging the full body nor a switch to turn verification off | Owner's call; to be decided together with how testers receive mail on a VPS deployment |
 | 2026-10-19 | A VPS test deployment stays on the self-contained stack (own Postgres, local storage), no Supabase | The stack has never used Supabase and needs no paid service; moving would mean rewriting auth and storage |
 | 2026-12-12 | `make check` is the project's check command: the four CI jobs locally, `CI=1`, `npm ci` in both halves, the Docker smoke as its own Compose project on port 3190 | The owner's gate and stop check need one command that says whether a commit is green; a separate project and port keep the everyday stack and its data out of reach |
+| 2026-12-12 | Concept sketches live in their own Vite entry under `client/sketches/`, outside the production build and the Docker context, on made-up data | They must run with no server and must never reach a real screen; a separate entry needs no new dependency and is still type-checked |
+| 2026-12-12 | The measure of a sketch is a newcomer test: a fresh agent shown only the frames, its answers recorded word for word against the truth, at most three rounds | The owner's verdict was that newcomers will not get the ideas, so the lead's own opinion of a sketch is not evidence |
+| 2026-12-12 | Plainer names ("keyholder", "pass-on") exist only as a switch in the sketches; the product keeps "witness" and "handoff" | Renaming is the owner's open question |
 | 2026-10-14 | R45: the owner gets no mail for their own rule creation or revocation | Spec 7.2's "every state change is emailed" is read as changes that happen to the owner; a mail confirming one's own click is noise |
 
 ## Session log
+
+### 2026-12-12 · local (Claude Code) · concept sketches: a witness, "2 of 3" and the timer shown with motion and few words
+
+Sessions: Claude Code, local checkout, two in turn (https://claude.ai/code/session_01DhU51BHtjsSBxmkwehimqY built and tested the sketches; https://claude.ai/code/session_01DhU51Cbdrm9kcefHY4NdzN wrote the page and took it to the gate) · Branch: `design/concept-sketches` from `chore/check-target` at 8b4658b · Commits: 7cdb33b to 006477e, then the page and this entry · PR: draft against `chore/check-target`, for the owner's reaction, not for merge
+
+**Did**
+- Read the notes, `docs/design/` and the real screens first: today a witness is explained in 52 words on Settings > Witnesses, "2 of 3" in 29 on the witnesses confirm, the timer in 70 on the handoff rule sheet (explanatory copy only).
+- Built sketches in `client/sketches/`: their own Vite entry (`client/vite.sketches.config.ts`, `client/tsconfig.sketches.json`), made-up data, no server, framer-motion (already a dependency). Left out of the production build (checked: no sketch text in the bundle) and of the Docker context (`client/.dockerignore`); `npm run type-check` covers them. Witness a "key splits" and b "pieces in the list"; "2 of 3" a "slots in the lock" and b "agreement meter" (working 2..3 stepper); timer a "clock ring" and b "visits push the date"; a seven-scene walk-through that acts out a release. One sentence per screen (11 to 20 words), details behind "How it works", a reduced-motion still for each, and a switch that shows plainer names ("keyholder", "pass-on") beside today's.
+- `make sketches` serves them on 127.0.0.1:3200 and opens the index; `make tidy` stops it. `make sketch-frames` writes 48 key frames, an index image and their word counts to `docs/design/sketches/frames/`.
+- Newcomer test: a fresh agent per version per round, shown only the frames, asked what a witness is, what "2 of 3" means, what happens when the owner stops signing in, and who can open the item when. Every sketch passes: witness round 2 (round 1 missed what the pieces are for, so both versions gained a "together" moment), "2 of 3" round 1, timer round 2 (round 1 read the timer as the only way to a release, so the sentence gained "or sooner if your witnesses agree"), walk-through round 2 (round 1 read clock and witnesses as both needed, so a seventh "either way" scene and "Still yours too" were added).
+- `docs/design/sketches/README.md`: per sketch the verdict point it answers, key frames, the newcomers' answers word for word beside the truth, a recommendation (witness a, "2 of 3" a with b's "Not needed", timer b), and the assumption the sketches make for each of the four open questions, marked as assumptions.
+
+**Verified**: `make check` passed on 94f4512 in 293 s (server, client with Playwright, end to end 11, Docker smoke). One fresh review of the branch diff found nothing that reaches a real screen, the production build, the Docker image, the server, the API or the crypto, and no new dependency. Its minor findings were fixed: the sketches script now checks that the PID in its file is still its own vite before stopping it, and refuses to start when port 3200 is already served; the sketches have their own Vite cache; three over-generous verdicts on the page were corrected. The recorded check on the final commit is on the PR.
+
+**Open**: the owner's reaction to the sketches is the brief for the usability rework. Not covered: no frames at 3 of 3; the timer's period chips follow today's rule sheet, not the spec's list; reminder days are drawn for clarity; on a page frozen with `?phase=`, the stepper restarts the frame.
 
 ### 2026-12-12 · local (Claude Code) · `make check`: the four CI jobs in one local command
 

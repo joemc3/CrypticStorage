@@ -1,0 +1,22 @@
+/** Key frames of the timer sketch, in story order: [file name, route, variant, phase, options]. */
+export default [
+  ['timer-a-1-running', 'timer', 'a', 'running'],
+  ['timer-a-2-signed-in', 'timer', 'a', 'signed-in'],
+  ['timer-a-3-reset', 'timer', 'a', 'reset'],
+  ['timer-a-4-quiet', 'timer', 'a', 'quiet'],
+  ['timer-a-5-reminder', 'timer', 'a', 'reminder'],
+  ['timer-a-6-second-reminder', 'timer', 'a', 'second-reminder'],
+  ['timer-a-7-final', 'timer', 'a', 'final'],
+  ['timer-a-8-released', 'timer', 'a', 'released'],
+  ['timer-b-1-start', 'timer', 'b', 'start'],
+  ['timer-b-2-running', 'timer', 'b', 'running'],
+  ['timer-b-3-signed-in', 'timer', 'b', 'signed-in'],
+  ['timer-b-4-signed-in-again', 'timer', 'b', 'signed-in-again'],
+  ['timer-b-5-quiet', 'timer', 'b', 'quiet'],
+  ['timer-b-6-reminder', 'timer', 'b', 'reminder'],
+  ['timer-b-7-final', 'timer', 'b', 'final'],
+  ['timer-b-8-released', 'timer', 'b', 'released'],
+  ['timer-a-reduced', 'timer', 'a', 'reset', { reduced: true }],
+  ['timer-b-reduced', 'timer', 'b', 'signed-in', { reduced: true }],
+  ['timer-b-dark', 'timer', 'b', 'final', { dark: true }],
+];

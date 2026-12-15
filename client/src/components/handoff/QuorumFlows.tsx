@@ -23,7 +23,8 @@ export const QuorumFlows: React.FC<{ intent: QuorumIntent | null; onClose: () =>
 const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () => void }> = ({ intent, onClose, onChanged }) => {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  // How many rules the release could not cover, once it is done.
+  const [left, setLeft] = useState<number | null>(null);
   const owner = intent.kind === 'open' ? intent.owner : intent.request.owner;
   const name = personName(owner);
 
@@ -32,7 +33,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     setBusy(true);
     try {
       await openRequest(intent.owner.id);
-      toast.success('The request is open.', `${name} and the other keyholders have been told. Your own vote is still needed.`);
+      toast.success('The request is open.', `${name} and the other keyholders have been told. Asking is not a vote: add yours if you agree.`);
       onChanged();
       onClose();
     } catch (error) {
@@ -48,7 +49,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
       const result = await vote(intent.request);
       onChanged();
       if (result.state === 'completed') {
-        setDone(true);
+        setLeft(result.awaitingRepair.length);
         setBusy(false);
         return;
       }
@@ -60,10 +61,14 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
     }
   };
 
-  if (done) {
+  if (left !== null) {
     return (
       <FullScreen>
-        <OneFact fact={`Everything ${name} marked has gone to the people they chose.`} action={{ label: 'Back to the dashboard', onClick: onClose }} />
+        <OneFact
+          fact={left === 0 ? `What ${name} marked has gone to the people they chose.` : `Part of what ${name} marked has gone to the people they chose.`}
+          supporting={left === 0 ? undefined : `${left} ${left === 1 ? 'rule' : 'rules'} could not be released this time: ${name} has to sign in and repair ${left === 1 ? 'it' : 'them'} first.`}
+          action={{ label: 'Back to the dashboard', onClick: onClose }}
+        />
       </FullScreen>
     );
   }
@@ -74,7 +79,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
         <OneFact
           eyebrow="Keyholder · open a release request"
           fact={`You are asking to release ${name}'s items now.`}
-          supporting={`Asking is not a vote: you still add yours. ${name} and the other keyholders are told; if ${name} signs in, the request is cancelled.`}
+          supporting={`Asking is not a vote: once enough keyholders vote, with or without you, it is released. ${name} and the others are told; if ${name} signs in, the request is cancelled.`}
           action={{ label: 'Open the request', onClick: () => void open(), disabled: busy }}
           back={onClose}
           backLabel="Not now"
@@ -90,7 +95,7 @@ const Flow: React.FC<{ intent: QuorumIntent; onClose: () => void; onChanged: () 
       <OneFact
         eyebrow={`Keyholder · vote ${request.votes.length + 1} of ${request.requiredVotes}`}
         fact={`Add your vote to release ${name}'s items.`}
-        supporting={`Once ${request.requiredVotes} votes are in, everything ${name} marked goes to the people they chose. This cannot be undone.`}
+        supporting={`Once ${request.requiredVotes} votes are in, what ${name} marked goes to the people they chose. This cannot be undone.`}
         action={{ label: 'Add my vote', onClick: () => void addVote(), disabled: busy, danger: true }}
         back={onClose}
         backLabel="Not now"

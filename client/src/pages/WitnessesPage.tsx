@@ -19,7 +19,6 @@ import { WitnessRecipientWarning } from '../components/handoff/WitnessRecipientW
 import { HowItWorks, Sentence } from '../components/ideas/frame';
 import { KeyholderScene } from '../components/ideas/KeyholderScene';
 import { QuorumScene, type QuorumPerson } from '../components/ideas/QuorumScene';
-import { RECIPIENT } from '../components/ideas/sample';
 import ApiService, { toApiError, type WitnessEntry, type WitnessSet } from '../services/api.service';
 import * as WitnessService from '../services/witness.service';
 import type { ContactLookup } from '../services/witness.service';
@@ -36,6 +35,21 @@ const badgeFor: Record<string, { state: BadgeState; label: string }> = {
 /** "91C2 7F3A …": the first sixteen hex digits, enough to recognise a key at a glance. */
 const shortFingerprint = (hex: string) => `${(hex.slice(0, 16).toUpperCase().match(/.{4}/g) ?? []).join(' ')} …`;
 const nameOf = (w: WitnessEntry) => w.user.displayName || w.user.email;
+
+/**
+ * What the keyholders can do, and nothing they can't: only those who have accepted count. While some are only
+ * invited, it speaks of the ones who accepted, or of the moment when enough have.
+ */
+const quorumSentence = (k: number, accepted: number, n: number): string => {
+  const not = `${k === 2 ? 'one alone' : 'fewer'} can't`;
+  if (accepted < k) return `Once ${k} have accepted, they can together release what you marked; ${not}.`;
+  if (accepted < n) {
+    return accepted === k
+      ? `The ${k} keyholders who have accepted can together release what you marked; ${not}.`
+      : `Any ${k} of the ${accepted} keyholders who have accepted can together release what you marked; ${not}.`;
+  }
+  return k === n ? `All ${n} of your keyholders together can release what you marked; ${not}.` : `Any ${k} of your ${n} keyholders together can release what you marked; ${not}.`;
+};
 
 interface StagedWitness {
   userId: string;
@@ -134,6 +148,7 @@ const WitnessesPage: React.FC = () => {
     ...staying.map((w) => ({ id: w.id, name: nameOf(w), invited: w.status === 'invited' })),
     ...staged.map((x) => ({ id: `new-${x.userId}`, name: x.email, invited: true })),
   ];
+  const accepted = staying.filter((w) => w.status === 'accepted').length;
   const stillInvited = staying.some((w) => w.status === 'invited') || staged.length > 0;
   const changed = set !== null && (staged.length > 0 || removals.length > 0 || effectiveK !== set.threshold);
 
@@ -303,13 +318,7 @@ const WitnessesPage: React.FC = () => {
             {canStep ? (
               <div className="flex flex-col gap-4">
                 <Sentence live className="max-w-[40ch]">
-                  {stillInvited
-                    ? effectiveK === n
-                      ? `Once all ${n} accept, they can release what you marked together; fewer can't.`
-                      : `Once all ${n} accept, any ${effectiveK} of them together can release what you marked; ${effectiveK === 2 ? 'one alone' : 'fewer'} can't.`
-                    : effectiveK === n
-                      ? `All ${n} of your keyholders together can release what you marked; fewer can't.`
-                      : `Any ${effectiveK} of your ${n} keyholders together can release what you marked; ${effectiveK === 2 ? 'one alone' : 'fewer'} can't.`}
+                  {quorumSentence(effectiveK, accepted, n)}
                 </Sentence>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center rounded-lg border border-line-strong bg-surface">
@@ -331,7 +340,7 @@ const WitnessesPage: React.FC = () => {
               </div>
             ) : (
               <div className="flex flex-col gap-4">
-                <Sentence className="max-w-[40ch]">{`A keyholder keeps one piece of a key. Alone it opens nothing; enough together pass your things to ${RECIPIENT.name}.`}</Sentence>
+                <Sentence className="max-w-[40ch]">{`A keyholder keeps one piece of a key. Alone it opens nothing; enough together release things to whoever you chose.`}</Sentence>
                 <KeyholderScene />
               </div>
             )}
@@ -433,7 +442,7 @@ const WitnessesPage: React.FC = () => {
                 </Button>
               </div>
 
-              {n < needPeople && <p className="text-sm text-ink-3">Add at least {needPeople} to begin.</p>}
+              {n < needPeople && <p className="text-sm text-ink-3">{n === 0 ? `Add at least ${needPeople} to begin.` : `Add ${needPeople - n} more to begin.`}</p>}
               {contact?.keyChanged && <KeyChangedCallout name={contact.email} />}
               {contact && (
                 <>

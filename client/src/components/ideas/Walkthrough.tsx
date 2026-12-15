@@ -526,12 +526,12 @@ export const Walkthrough: React.FC<{ footer?: React.ReactNode }> = ({ footer }) 
     <div className="flex flex-col gap-4">
       {/* All seven sentences share one cell, six of them unseen, so the box is exactly as tall as the longest at this width */}
       <div className="grid">
+        {/* One element whose text changes: a live region swapped for a new one is often not announced */}
+        <Sentence live className="col-start-1 row-start-1">
+          {SENTENCES[i]}
+        </Sentence>
         {SENTENCES.map((s, k) =>
-          k === i ? (
-            <Sentence key={k} live className="col-start-1 row-start-1">
-              {s}
-            </Sentence>
-          ) : (
+          k === i ? null : (
             <div key={k} aria-hidden="true" data-reserve="" className="invisible col-start-1 row-start-1">
               <Sentence>{s}</Sentence>
             </div>
@@ -581,7 +581,7 @@ export const Walkthrough: React.FC<{ footer?: React.ReactNode }> = ({ footer }) 
       <HowItWorks>
         <p>Signing in, or following the check-in link in a reminder email, starts the clock over. If you stop, reminders go out at 75 %, 90 % and 95 % of the time. Then the clock runs out and your things go to the people you chose. The timer needs no pieces from anyone.</p>
         <p>Keyholders are people you choose who have accepted. Each keeps one piece of a key to your things, and can read nothing unless they are also one of the people you chose to receive it. Enough pieces together let them release sooner, everything you have marked, each thing to the person it is for.</p>
-        <p>Asking is not a vote: each keyholder needed, the one who asked included, has to agree. If you sign in while they are asking, the request is cancelled.</p>
+        <p>Asking is not a vote: once as many as you decided have voted, whoever asked, your things are released. If you sign in while they are asking, the request is cancelled.</p>
         <p>Your own copies stay as they are. The people you chose get theirs.</p>
       </HowItWorks>
     </div>

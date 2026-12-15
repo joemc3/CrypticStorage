@@ -295,14 +295,14 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
 
   const section = page.getByRole('region', { name: 'You are a keyholder for' });
   await expect(section.getByText('No release request is open.')).toBeVisible();
-  await expect(section.getByText("You can't read their items; with others, you can release them to the people they chose.")).toBeVisible();
+  await expect(section.getByText("With other keyholders, you can release their items to the people they chose.")).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shot(page, info, 'witness-for-none');
 
   await section.getByRole('button', { name: 'Open a release request' }).click();
   await expect(page.getByText('Keyholder · open a release request')).toBeVisible();
   await expect(page.getByRole('heading', { name: "You are asking to release anna.lind@gmail.com's items now." })).toBeVisible();
-  await expect(page.getByText('Asking is not a vote: you still add yours. anna.lind@gmail.com and the other keyholders are told; if anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
+  await expect(page.getByText('Asking is not a vote: once enough keyholders vote, with or without you, it is released. anna.lind@gmail.com and the others are told; if anna.lind@gmail.com signs in, the request is cancelled.')).toBeVisible();
   await shot(page, info, 'release-open');
   await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByText('Keyholder · open a release request')).toBeHidden();
@@ -322,7 +322,7 @@ test('quorum, witness side: no request, an open request, both one-fact screens',
   await open.getByRole('button', { name: 'Add your vote' }).click();
   await expect(page.getByText('Keyholder · vote 2 of 2')).toBeVisible();
   await expect(page.getByRole('heading', { name: "Add your vote to release anna.lind@gmail.com's items." })).toBeVisible();
-  await expect(page.getByText("Once 2 votes are in, everything anna.lind@gmail.com marked goes to the people they chose. This cannot be undone.")).toBeVisible();
+  await expect(page.getByText("Once 2 votes are in, what anna.lind@gmail.com marked goes to the people they chose. This cannot be undone.")).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add my vote' })).toBeVisible();
   await shot(page, info, 'release-vote');
   await page.getByRole('button', { name: 'Not now' }).click();

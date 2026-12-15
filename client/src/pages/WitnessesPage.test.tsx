@@ -47,14 +47,22 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, three));
     renderPage();
     await screen.findByRole('button', { name: 'Remove priya@x.co' });
-    // Lena has not accepted, so the sentence says what happens once she does.
-    expect(screen.getByText("Once all 3 accept, any 2 of them together can release what you marked; one alone can't.")).toBeInTheDocument();
+    // Lena has not accepted, so the sentence counts only the two who have.
+    expect(screen.getByText("The 2 keyholders who have accepted can together release what you marked; one alone can't.")).toBeInTheDocument();
     expect(screen.getByText('of 3')).toBeInTheDocument();
     expect(document.querySelector('[data-scene="quorum"]')).not.toBeNull();
     expect(document.querySelector('[data-scene="keyholder"]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(screen.getByText("Once all 3 accept, they can release what you marked together; fewer can't.")).toBeInTheDocument();
+    expect(screen.getByText("Once 3 have accepted, they can together release what you marked; fewer can't.")).toBeInTheDocument();
     expect(screen.queryByText('Release needs')).toBeNull();
+  });
+
+  it('counts only those who accepted when more than enough have and someone is still invited', async () => {
+    const four = [entry('w0', 'omar@x.co', 'accepted'), ...three];
+    vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, four));
+    renderPage();
+    await screen.findByRole('button', { name: 'Remove priya@x.co' });
+    expect(screen.getByText("Any 2 of the 3 keyholders who have accepted can together release what you marked; one alone can't.")).toBeInTheDocument();
   });
 
   it('states it plainly when everyone has accepted, and keeps k at 2 when the server wants 3 keyholders', async () => {
@@ -66,7 +74,7 @@ describe('WitnessesPage', () => {
     expect(screen.getByText("Any 2 of your 3 keyholders together can release what you marked; one alone can't.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fewer' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'More' })).toBeEnabled();
-    expect(screen.queryByText(/Add at least/)).toBeNull();
+    expect(screen.queryByText(/to begin\./)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByText("All 3 of your keyholders together can release what you marked; fewer can't.")).toBeInTheDocument();
   });
@@ -75,11 +83,11 @@ describe('WitnessesPage', () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue({ threshold: 2, minN: 3, maxN: 7, witnesses: [entry('w1', 'priya@x.co', 'accepted'), entry('w2', 'tom@x.co', 'accepted')] });
     renderPage();
     await screen.findByRole('button', { name: 'Remove priya@x.co' });
-    expect(screen.getByText('Add at least 3 to begin.')).toBeInTheDocument();
+    expect(screen.getByText('Add 1 more to begin.')).toBeInTheDocument();
     expect(document.querySelector('[data-scene="quorum"]')).not.toBeNull();
   });
 
-  it('shows the keyholder picture and "Add at least 2" until there are two people, then switches', async () => {
+  it('shows the keyholder picture and what is missing until there are two people, then switches', async () => {
     vi.spyOn(ApiService, 'getWitnesses').mockResolvedValue(set(2, [entry('w1', 'priya@x.co', 'accepted')]));
     vi.spyOn(ApiService, 'getPublicKey').mockResolvedValue({ id: 'u9', email: 'new@x.co', publicKey: 'K', fingerprint: fp('a'), trust: null });
     vi.spyOn(ApiService, 'markContactSeen').mockResolvedValue({} as never);
@@ -89,16 +97,16 @@ describe('WitnessesPage', () => {
     await screen.findByRole('button', { name: 'Remove priya@x.co' });
     expect(screen.getByText(/A keyholder keeps one piece of a key\. Alone it opens nothing/)).toBeInTheDocument();
     expect(document.querySelector('[data-scene="keyholder"]')).not.toBeNull();
-    expect(screen.getByText('Add at least 2 to begin.')).toBeInTheDocument();
+    expect(screen.getByText('Add 1 more to begin.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Add a keyholder by email'), { target: { value: 'new@x.co' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check key' }));
     await screen.findByLabelText(/^Key fingerprint AAAA/);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(screen.getByText("Once all 2 accept, they can release what you marked together; fewer can't.")).toBeInTheDocument();
+    expect(screen.getByText("Once 2 have accepted, they can together release what you marked; one alone can't.")).toBeInTheDocument();
     expect(document.querySelector('[data-scene="quorum"]')).not.toBeNull();
-    expect(screen.queryByText('Add at least 2 to begin.')).toBeNull();
+    expect(screen.queryByText(/to begin\./)).toBeNull();
   });
 
   it('does not let the threshold go above the number of witnesses or below two', async () => {
@@ -125,7 +133,7 @@ describe('WitnessesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save keyholders' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(3));
-    expect(await screen.findByText("Once all 3 accept, they can release what you marked together; fewer can't.")).toBeInTheDocument();
+    expect(await screen.findByText("Once 3 have accepted, they can together release what you marked; fewer can't.")).toBeInTheDocument();
   });
 
   it('stages an invitation and a removal, makes no call until the confirmation, then calls in order', async () => {

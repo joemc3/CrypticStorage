@@ -13,8 +13,8 @@ Counted as on the sketches' page: the explanatory copy only, without names of th
 | Landing, the introduction | 35 | 18 |
 | Landing, the details of the five promises | 95 | 0, folded behind each title |
 | Create account, step 3 | 40 | 11 |
-| Keyholders, nobody yet | 52 | 19 |
-| Keyholders, "2 of 3" | 52 | 15, or 17 while someone is still invited |
+| Keyholders, nobody yet | 52 | 20 |
+| Keyholders, "2 of 3" | 52 | 15, or 14 to 18 while someone is still invited |
 | Invitation | 39 | 8 for the question, 20 for the explanation |
 | Handoff rule sheet | 70 | 17 |
 | Walk-through, per scene | none | 9 to 19 |
@@ -33,7 +33,7 @@ On the dashboard the card shows only while there are no rules and no keyholders.
 
 ## "2 of 3": the person's own keyholders and number
 
-<img src="frames/keyholders-three-phone-light-02-one.png" width="260" alt="One piece in, one slot empty: still locked"> <img src="frames/keyholders-three-phone-light-03-all.png" width="260" alt="Ana and Ben fill both slots: released, Cy not needed"> <img src="frames/keyholders-three-phone-light-04-other.png" width="260" alt="Ben and Cy do it just as well, Ana not needed"> <img src="frames/keyholders-invited-phone-light-03-all.png" width="260" alt="While Cy is only invited the sentence says: once all 3 accept">
+<img src="frames/keyholders-three-phone-light-02-one.png" width="260" alt="One piece in, one slot empty: still locked"> <img src="frames/keyholders-three-phone-light-03-all.png" width="260" alt="Ana and Ben fill both slots: released, Cy not needed"> <img src="frames/keyholders-three-phone-light-04-other.png" width="260" alt="Ben and Cy do it just as well, Ana not needed"> <img src="frames/keyholders-invited-phone-light-03-all.png" width="260" alt="While Cy is only invited the sentence says: the 2 keyholders who have accepted">
 
 <img src="frames/keyholders-three-desktop-light-04-other.png" width="800" alt="The Keyholders page on a desktop">
 
@@ -47,7 +47,7 @@ Pressing + or − changes the sentence, the number of slots and who is "Not need
 
 ## Where the app departs from the sketches, and why
 
-- **Two keyholders agree; nobody "asks and is joined".** In the product, asking for a release is not a vote: the one who asks still has to add theirs. The sketch's "Ana asks, Ben agrees, their two pieces go" would have shown a release that doesn't happen.
+- **Two keyholders agree; nobody "asks and is joined".** In the product, asking for a release is not a vote: any two votes release, with or without the one who asked. The sketch's "Ana asks, Ben agrees, their two pieces go" would have shown a release that doesn't happen.
 - **The recipient's box is blank until they open it.** The product never tells them what a rule covers.
 - **Reminders sit at 75, 90 and 95 % of the period,** the product's schedule.
 - **Keyholders release everything that was marked,** so the safe holds three things of different kinds (a wallet seed, recovery codes, a passport scan), and all three go.
@@ -55,7 +55,7 @@ Pressing + or − changes the sentence, the number of slots and who is "Not need
 
 ## Newcomer test
 
-Seven fresh readers, two rounds, phone screenshots only, five questions each, with the right answers written down first. All four ideas came back right in every set that shows them, in both rounds. In round 2:
+Nine fresh readers in four rounds, phone screenshots only, five questions each, with the right answers written down first. One idea came back wrong once: after a rewording, round 3's reader thought keyholders open the things themselves. The pictures now say "Goes to the people you chose" and that keyholders can't read them, and round 4's reader had it right. Every other answer about the four ideas was right. In round 2:
 
 - *A keyholder:* "a person (the examples show Ana, Ben and Cy) who holds one piece of a key to your safe. Each piece can't read anything on its own."
 - *"2 of 3":* "if 2 of your 3 keyholders agree, their two pieces are enough to give your things to Sam. The third keyholder isn't needed".

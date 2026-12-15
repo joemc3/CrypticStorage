@@ -152,6 +152,14 @@ describe('DashboardPage', () => {
       expect(card()).toBeNull();
     });
 
+    it('stays away when it cannot tell whether someone is here as a keyholder', async () => {
+      rules.witnessSummary.mockResolvedValue(none);
+      release.witnessCards.mockRejectedValue(new Error('offline'));
+      renderPage();
+      await screen.findByText('No handoff rules yet.');
+      expect(card()).toBeNull();
+    });
+
     it('stays away once it was dismissed on an earlier visit', async () => {
       localStorage.setItem('cs.walkthrough.dismissed', '1');
       rules.witnessSummary.mockResolvedValue(none);

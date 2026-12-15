@@ -99,11 +99,12 @@ const Inner: React.FC<{ people: QuorumPerson[]; needed: number }> = ({ people, n
     const ns = ids.map((id) => order.find((p) => p.id === id)!.name);
     return ns.length > 1 ? `${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}` : ns[0];
   };
-  const label = open
-    ? `${names(inLock)} put their pieces in. All ${needed} slots are filled, the lock opens and what it holds is released.`
+  const shown = open
+    ? `${names(inLock)} put their pieces in. All ${needed} slots are filled, the lock opens and what it holds goes to the people you chose.`
     : tried
       ? `${names(inLock)} puts a piece in. 1 of ${needed} slots is filled; still locked.`
-      : `The lock has ${needed} empty slots. ${n} keyholders each hold an identical piece; any ${needed} of them open it.${hypothetical ? ' Some have not accepted yet.' : ''}`;
+      : `The lock has ${needed} empty slots. Any ${needed} pieces open it. ${accepted} of ${n} keyholders ${accepted === 1 ? 'has' : 'have'} accepted and ${accepted === 1 ? 'holds' : 'hold'} one.`;
+  const label = hypothetical ? `How it will work once enough have accepted. ${shown}` : shown;
 
   const fade = { duration: reduced ? 0.4 : 0.25 };
   const move = reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 110, damping: 17 };
@@ -146,7 +147,7 @@ const Inner: React.FC<{ people: QuorumPerson[]; needed: number }> = ({ people, n
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, delay: reduced ? 0 : 0.45 }}
               >
-                <Doc size={18} open className="text-info-text" /> Released
+                <Doc size={18} open className="text-info-text" /> Goes to the people you chose
               </motion.span>
             ) : tried ? (
               <motion.span

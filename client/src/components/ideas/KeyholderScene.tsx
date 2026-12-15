@@ -61,13 +61,13 @@ export const KeyholderScene: React.FC<{ as?: 'owner' | 'keyholder'; ownerName?: 
   const label = !split
     ? `A whole key to ${thing}, locked. It has not been split yet.`
     : !alone && !together
-      ? `The key splits into three equal pieces, one each for ${a.name}, ${b.name} and ${c.name}.`
+      ? `The key splits into three equal pieces, one each for ${a.name}, ${b.name} and ${c.name}.${viewer ? '' : " They can't read the codes."}`
       : alone
         ? `${youCase} alone is at the lock. Still locked.`
         : `${pair} open the lock, and ${thing} go to ${RECIPIENT.name}. ${c.name}'s piece is not needed.`;
 
   return (
-    <Scene id="keyholder" label={label} height={270} scene={scene} example>
+    <Scene id="keyholder" label={label} height={300} scene={scene} example>
       {/* On a wide screen the contents stay together in a box in the middle of the grey area. */}
       <div className="absolute inset-y-0 left-1/2 w-full max-w-[520px] -translate-x-1/2">
       {/* The safe. The shake sits on an inner element: framer's transform would replace the centring one. */}
@@ -149,6 +149,18 @@ export const KeyholderScene: React.FC<{ as?: 'owner' | 'keyholder'; ownerName?: 
             </motion.div>
           );
         })}
+
+      {/* Opening it for someone is not reading it. Left out for an invited person, who may also be a recipient. */}
+      {split && !viewer && (
+        <motion.div
+          className="absolute inset-x-0 bottom-2 flex items-center justify-center gap-1.5 text-[12px] text-ink-2"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, delay: reduced ? 0 : 0.6 }}
+        >
+          <NoRead size={15} /> They can't read the codes
+        </motion.div>
+      )}
 
       {/* Alone: the lock stays shut */}
       <AnimatePresence>

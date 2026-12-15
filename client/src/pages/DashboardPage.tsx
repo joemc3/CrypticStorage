@@ -46,7 +46,7 @@ export const DashboardPage: React.FC = () => {
   const [served, setServed] = useState<WitnessCard[]>([]);
   const [quorum, setQuorum] = useState<QuorumIntent | null>(null);
   const [notice, setNotice] = useState<OwnerNotice | null>(null);
-  // True once the rules and the keyholders both loaded: the first-visit card never shows on a guess.
+  // True once everything the card depends on has loaded: the first-visit card never shows on a guess.
   const [handoffLoaded, setHandoffLoaded] = useState(false);
   const [dismissed, setDismissed] = useState(walkthroughDismissed);
   const [howOpen, setHowOpen] = useState(false);
@@ -61,12 +61,18 @@ export const DashboardPage: React.FC = () => {
         failed = true;
         return [] as HandoffRule[];
       }),
-      forMe().catch(() => [] as HandoffForMe[]),
+      forMe().catch(() => {
+        failed = true;
+        return [] as HandoffForMe[];
+      }),
       witnessSummary().catch(() => {
         failed = true;
         return null;
       }),
-      witnessCards().catch(() => [] as WitnessCard[]),
+      witnessCards().catch(() => {
+        failed = true;
+        return [] as WitnessCard[];
+      }),
       myRequests().catch(() => [] as OwnerReleaseRequest[]),
     ]);
     const shown = mine.filter((r) => r.state !== 'revoked');

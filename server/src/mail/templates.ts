@@ -9,7 +9,7 @@ export function verifyEmail(link: string): { subject: string; text: string } {
 export function witnessInvitation(ownerName: string, link: string): { subject: string; text: string } {
   return {
     subject: `${ownerName} asked you to be a keyholder`,
-    text: `Together with others they name, you could release their items to the people they chose, and you could never read those items yourself. Open the link to accept or decline.\n\n${link}\n`,
+    text: `Together with others they name, you could release their items to the people they chose, and you could not read those items yourself unless you are one of those people. Open the link to accept or decline.\n\n${link}\n`,
   };
 }
 

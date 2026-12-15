@@ -66,7 +66,7 @@ const Card: React.FC<{
               <Button onClick={() => onVote(open)} disabled={repairing}>
                 Add your vote
               </Button>
-              {open.openedBy?.id === meId && <p className="text-xs text-ink-3">Asking is not a vote: your own is still needed.</p>}
+              {open.openedBy?.id === meId && <p className="text-xs text-ink-3">{`Asking is not a vote. Any ${open.requiredVotes} votes release it, with or without yours.`}</p>}
               {repairing && <p className="text-xs text-ink-3">{`${name} has to repair their rules before a vote can count. Try again later.`}</p>}
             </div>
           )}
@@ -104,7 +104,7 @@ export const WitnessForSection: React.FC<{
     <section aria-label="You are a keyholder for" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h2 className={heading}>You are a keyholder for</h2>
-        <p className="text-sm text-ink-2">You can't read their items; with others, you can release them to the people they chose.</p>
+        <p className="text-sm text-ink-2">With other keyholders, you can release their items to the people they chose.</p>
       </div>
       <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))' }}>
         {cards.map((card) => (

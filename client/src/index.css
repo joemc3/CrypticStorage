@@ -33,8 +33,17 @@
   }
 }
 
+:root:has([data-test-notice]) {
+  scroll-padding-top: var(--notice-h);
+}
+
 :root:has([data-test-notice]) body {
   padding-top: var(--notice-h);
+}
+
+/* Full-height pages start below the strip; without this each would scroll by its height. */
+:root:has([data-test-notice]) #root .min-h-screen {
+  min-height: calc(100vh - var(--notice-h));
 }
 
 @layer base {

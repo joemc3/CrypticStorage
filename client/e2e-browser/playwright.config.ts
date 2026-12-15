@@ -11,7 +11,7 @@ const sizes = {
 } as const;
 const schemes = ['light', 'dark'] as const;
 /** Another port when something else on the machine has this one: E2E_BROWSER_PORT=3110 make check */
-const url = `http://localhost:${process.env.E2E_BROWSER_PORT ?? 3100}`;
+const url = `http://localhost:${process.env.E2E_BROWSER_PORT || 3100}`;
 
 export default defineConfig({
   testDir: '.',

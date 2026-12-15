@@ -2,7 +2,8 @@
 # The house test deployment: the Docker stack on rootless Podman, for testers on the
 # home network, test data only. How to use it: deploy/house/README.md
 #
-#   house.sh update [REF]   build and run REF (default: origin/main, fetched first)
+#   house.sh update [REF]   build and run REF (default: origin/main, fetched first); if it does
+#                           not start, the version before it comes back
 #   house.sh up | down      start it, and at every boot | stop it, and stay stopped; data kept
 #   house.sh wipe           delete all its data: accounts, items, mail
 #   house.sh status | logs [SERVICE]
@@ -23,8 +24,9 @@ export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.
 die() { echo "house: $*" >&2; exit 1; }
 
 compose() {
-  # Compose prefers shell variables over the env file; the deployment's must come from the file.
-  env -u WEB_PORT -u APP_URL -u JWT_SECRET -u POSTGRES_PASSWORD -u HOUSE_LAN_IP -u HOUSE_WEB_PORT -u HOUSE_MAIL_PORT \
+  # Compose prefers shell variables over the env file; the deployment's must come from the file,
+  # so it gets none of the shell's.
+  env -i HOME="$HOME" PATH="$PATH" DOCKER_HOST="$DOCKER_HOST" \
     docker compose -p "$PROJECT" --project-directory "$APP" --env-file "$ENV_FILE" \
     -f "$APP/docker-compose.yml" -f "$APP/deploy/house/compose.yml" "$@"
 }
@@ -63,9 +65,10 @@ build() { # SERVICE SOURCE_DIR [ARGS...]
   local name="$1" dir="$2"
   shift 2
   local log="$BASE/build-$name.log"
-  # --format docker keeps the Dockerfiles' HEALTHCHECK, which the OCI format drops.
+  # --format docker keeps the Dockerfiles' HEALTHCHECK, which the OCI format drops. --layers=false
+  # leaves no build layers behind; they would pile up with every update.
   CONTAINERS_REGISTRIES_CONF="$BASE/next/deploy/house/registries.conf" \
-    podman build --format docker "$@" -t "localhost/$PROJECT-$name:next" "$dir" >"$log" 2>&1 ||
+    podman build --format docker --layers=false "$@" -t "localhost/$PROJECT-$name:next" "$dir" >"$log" 2>&1 ||
     { tail -n 40 "$log" >&2; die "the $name image did not build (all of it: $log); what was running still runs"; }
 }
 
@@ -85,28 +88,61 @@ update() {
   build api "$BASE/next/server"
   build web "$BASE/next/client" --build-arg VITE_TEST_NOTICE=true --build-arg "VITE_TEST_MAIL_URL=$(setting HOUSE_MAIL_URL)"
 
-  # Everything is built; only now touch what is running, with the old copy. The containers go
-  # and the volumes stay: after a network change, reused containers lose their names.
+  # Everything is built; only now touch what is running.
+  take_away "$BASE/previous" previous
   if [[ -d "$APP" ]]; then
-    systemctl --user stop "$UNIT" 2>/dev/null || true
-    compose down --remove-orphans
+    stop_and_remove
+    move_version "$APP" current "$BASE/previous" previous
   fi
-  podman tag "localhost/$PROJECT-api:next" "localhost/$PROJECT-api:current"
-  podman tag "localhost/$PROJECT-web:next" "localhost/$PROJECT-web:current"
-  podman untag "localhost/$PROJECT-api:next" "localhost/$PROJECT-api:next"
-  podman untag "localhost/$PROJECT-web:next" "localhost/$PROJECT-web:next"
-  rm -rf "$APP"
-  mv "$BASE/next" "$APP"
-  echo "$commit" >"$BASE/commit"
-  cp "$APP/deploy/house/$UNIT" "$UNIT_DIR/$UNIT"
-  up
+  move_version "$BASE/next" next "$APP" current
+  echo "$commit" >"$APP/.commit"
+  if start; then
+    status
+    return
+  fi
+  journalctl --user -u "$UNIT" -n 30 --no-pager -o cat >&2 || true
+  [[ -d "$BASE/previous" ]] || die "${commit:0:7} did not start, and there is no version before it"
+  echo "house: ${commit:0:7} did not start; going back to the version before it" >&2
+  stop_and_remove
+  take_away "$APP" current
+  move_version "$BASE/previous" previous "$APP" current
+  start || die "the version before it did not start either"
+  status
+  die "${commit:0:7} did not start; the version before it runs again"
+}
+
+# A version is a copy of the code and the two images built from it.
+move_version() { # FROM_DIR FROM_TAG TO_DIR TO_TAG
+  local name
+  for name in api web; do
+    podman tag "localhost/$PROJECT-$name:$2" "localhost/$PROJECT-$name:$4"
+    podman untag "localhost/$PROJECT-$name:$2" "localhost/$PROJECT-$name:$2"
+  done
+  mv "$1" "$3"
+}
+
+take_away() { # DIR TAG
+  local name
+  rm -rf "$1"
+  for name in api web; do podman rmi --ignore "localhost/$PROJECT-$name:$2" >/dev/null; done
+}
+
+# The containers go and the volumes stay: after a network change, reused containers lose their names.
+stop_and_remove() {
+  systemctl --user stop "$UNIT" 2>/dev/null || true
+  compose down --remove-orphans
+}
+
+start() { # chained: callers test it, and bash ignores `set -e` in there
+  cp "$APP/deploy/house/$UNIT" "$UNIT_DIR/$UNIT" &&
+    systemctl --user daemon-reload &&
+    systemctl --user enable --quiet "$UNIT" &&
+    systemctl --user restart "$UNIT"
 }
 
 up() {
   need_deployed
-  systemctl --user daemon-reload
-  systemctl --user enable --quiet "$UNIT"
-  systemctl --user restart "$UNIT" || { systemctl --user status --no-pager "$UNIT" || true; die "it did not start"; }
+  start || { journalctl --user -u "$UNIT" -n 30 --no-pager -o cat >&2 || true; die "it did not start"; }
   status
 }
 
@@ -133,7 +169,7 @@ wipe() {
 
 status() {
   need_deployed
-  echo "commit:  $(cat "$BASE/commit")"
+  echo "commit:  $(cat "$APP/.commit")"
   echo "app:     $(setting APP_URL)  (here: http://localhost:$(setting HOUSE_WEB_PORT))"
   echo "inbox:   $(setting HOUSE_MAIL_URL)  (here: http://localhost:$(setting HOUSE_MAIL_PORT))"
   echo "at boot: $(systemctl --user is-enabled "$UNIT" 2>/dev/null || true)"

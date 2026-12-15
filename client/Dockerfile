@@ -9,6 +9,9 @@ COPY . .
 # The app talks to the API at /api on its own origin; nginx proxies it.
 ARG VITE_API_BASE_URL=/api
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+# 'true' shows a test-copy strip on every screen (deploy/house). Off by default.
+ARG VITE_TEST_NOTICE=
+ENV VITE_TEST_NOTICE=$VITE_TEST_NOTICE
 RUN npm run build
 
 # ---- runtime -------------------------------------------------------------

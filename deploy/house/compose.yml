@@ -1,0 +1,18 @@
+# The house test deployment, laid over the repository's docker-compose.yml by
+# deploy/house/house.sh. Never started by hand: the script passes the project
+# name, the env file and images it has already built with Podman.
+
+services:
+  api:
+    image: localhost/crypticstorage-house-api:current
+    environment:
+      # APP_URL is the address people use; this also allows the one on this machine.
+      CORS_ORIGINS: http://localhost:${HOUSE_WEB_PORT:-3300}
+
+  web:
+    image: localhost/crypticstorage-house-web:current
+    # This machine only. Whatever gives the app its name on the home network forwards to this port.
+    ports: !override
+      - '127.0.0.1:${HOUSE_WEB_PORT:-3300}:80'
+    volumes:
+      - ./deploy/house/real-ip.conf:/etc/nginx/conf.d/real-ip.conf:ro

@@ -1,0 +1,20 @@
+# Installed by deploy/house/house.sh into ~/.config/systemd/user. Starts the house
+# test deployment at boot (the user needs lingering: loginctl show-user $USER -p Linger).
+[Unit]
+Description=CrypticStorage house test deployment (rootless Podman)
+Requires=podman.socket
+Wants=podman-user-wait-network-online.service
+After=podman.socket podman-user-wait-network-online.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/share/crypticstorage-house/app/deploy/house/house.sh _start
+ExecStop=%h/.local/share/crypticstorage-house/app/deploy/house/house.sh _stop
+TimeoutStartSec=300
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target

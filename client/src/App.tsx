@@ -7,6 +7,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Spinner } from './components/common/Spinner';
+import { TestNotice } from './components/common/TestNotice';
 import { Toast } from './components/common/Toast';
 import ProtectedRoute from './components/ProtectedRoute';
 import { RepairAtUnlock } from './components/handoff/RepairAtUnlock';
@@ -62,6 +63,7 @@ const PublicOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const App: React.FC = () => (
   <BrowserRouter>
+    <TestNotice />
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
         <Route

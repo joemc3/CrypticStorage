@@ -18,6 +18,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A test deployment shows a strip on top (components/common/TestNotice.tsx); without it the height is 0. */
+:root {
+  --notice-h: 0px;
+}
+
+:root:has([data-test-notice]) {
+  --notice-h: 2rem;
+}
+
+:root:has([data-test-notice]) body {
+  padding-top: var(--notice-h);
+}
+
 @layer base {
   * {
     border-color: var(--line);

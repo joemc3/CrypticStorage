@@ -10,6 +10,8 @@ const sizes = {
   phone: { width: 390, height: 844 },
 } as const;
 const schemes = ['light', 'dark'] as const;
+/** Another port when something else on the machine has this one: E2E_BROWSER_PORT=3110 make check */
+const url = `http://localhost:${process.env.E2E_BROWSER_PORT ?? 3100}`;
 
 export default defineConfig({
   testDir: '.',
@@ -22,13 +24,13 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: {
-    baseURL: 'http://localhost:3100',
+    baseURL: url,
     trace: 'off',
   },
   webServer: {
-    command: 'npx vite --port 3100 --strictPort',
+    command: `npx vite --port ${new URL(url).port} --strictPort`,
     cwd: '..',
-    url: 'http://localhost:3100',
+    url,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

@@ -19,6 +19,7 @@ Every session that changes anything:
 - `make check` is the project's check command: everything the four CI jobs run (server, client with the Playwright browser smoke, end to end, and the Docker build and health smoke), in that order, with `CI=1`, stopping at the first failure. It runs `npm ci` in both halves itself and needs Node 22, Docker running and `setsid` (Homebrew `util-linux` on macOS). About six minutes, most of it the server suite. The Docker step is a separate Compose project, `crypticstorage-check`, on port 3190, built from `.env.example` with throwaway secrets; it removes its containers, volumes and images when it ends and never touches the everyday stack or its data. A run killed outright can leave it up; `make tidy` removes it. Run `make check` before opening a pull request.
 - Local dev without Docker: `make dev-db`, then `make dev-api` and `make dev-web` with a `server/.env` built from `server/.env.example`.
 - `make tidy` at the end of every session: it stops the local Docker stack and keeps its volumes. Run it before the handoff, and whenever the stack is no longer needed; this Mac runs many projects and idle stacks come back on every boot. Only this project's containers; other projects' stacks and any remote stack are left alone.
+- The house test deployment (`deploy/house/README.md`) is meant to keep running on the machine that has it: never stop it as cleanup. `make tidy` does not touch it.
 
 ## Code conventions that matter here
 

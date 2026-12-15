@@ -3,8 +3,8 @@
 [Unit]
 Description=CrypticStorage house test deployment (rootless Podman)
 Requires=podman.socket
-Wants=podman-user-wait-network-online.service
-After=podman.socket podman-user-wait-network-online.service
+# podman.service too: at shutdown ours must stop the containers while Podman still answers.
+After=podman.socket podman.service
 
 [Service]
 Type=oneshot

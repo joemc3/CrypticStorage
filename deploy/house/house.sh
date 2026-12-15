@@ -85,8 +85,12 @@ update() {
   build api "$BASE/next/server"
   build web "$BASE/next/client" --build-arg VITE_TEST_NOTICE=true --build-arg "VITE_TEST_MAIL_URL=$(setting HOUSE_MAIL_URL)"
 
-  # Everything is built; only now touch what is running. The unit stops with the old copy.
-  systemctl --user stop "$UNIT" 2>/dev/null || true
+  # Everything is built; only now touch what is running, with the old copy. The containers go
+  # and the volumes stay: after a network change, reused containers lose their names.
+  if [[ -d "$APP" ]]; then
+    systemctl --user stop "$UNIT" 2>/dev/null || true
+    compose down --remove-orphans
+  fi
   podman tag "localhost/$PROJECT-api:next" "localhost/$PROJECT-api:current"
   podman tag "localhost/$PROJECT-web:next" "localhost/$PROJECT-web:current"
   podman untag "localhost/$PROJECT-api:next" "localhost/$PROJECT-api:next"
@@ -137,13 +141,25 @@ status() {
   curl -fsS "http://localhost:$(setting HOUSE_WEB_PORT)/api/health" && echo
 }
 
+# At boot this can run before the network is up, and a port cannot be opened on an address
+# the machine does not have yet.
+wait_for_address() {
+  local lan i
+  lan="$(setting HOUSE_LAN_IP)"
+  for ((i = 0; i < 60; i++)); do
+    [[ " $(ip -4 -o addr show | tr '/' ' ') " != *" inet $lan "* ]] || return 0
+    sleep 2
+  done
+  die "this machine does not have the address $lan (HOUSE_LAN_IP in $ENV_FILE)"
+}
+
 cmd="${1:-help}"
 shift || true
 case "$cmd" in
   update | up | down | wipe | status) "$cmd" "$@" ;;
   logs) need_deployed; compose logs --tail 200 "$@" ;;
   # What the systemd unit calls.
-  _start) need_deployed; compose up -d --no-build --wait --wait-timeout 240 ;;
+  _start) need_deployed; wait_for_address; compose up -d --no-build --wait --wait-timeout 240 ;;
   _stop) need_deployed; compose stop ;;
   *) sed -n '2,12s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" ;;
 esac

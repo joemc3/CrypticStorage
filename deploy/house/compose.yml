@@ -15,6 +15,11 @@ services:
     depends_on:
       mail:
         condition: service_healthy
+    # A fixed address: nginx looks `api` up once, and Podman gives a container that was
+    # restarted after a crash a new one.
+    networks:
+      default:
+        ipv4_address: 10.193.30.10
 
   web:
     image: localhost/crypticstorage-house-web:current
@@ -48,6 +53,14 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.193.30.0/24
+          # Addresses Podman hands out itself stay clear of the fixed one.
+          ip_range: 10.193.30.128/25
 
 volumes:
   mail_data:

@@ -22,7 +22,8 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U crypticstorage -d crypticstorage']
+      # Over TCP: on a first start the image's temporary server answers on the socket only, and is not ready.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U crypticstorage -d crypticstorage']
       interval: 5s
       timeout: 5s
       retries: 12

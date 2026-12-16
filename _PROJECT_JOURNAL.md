@@ -19,40 +19,30 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | Area | State |
 |---|---|
 | Server (Express, Prisma, Postgres) | 166 integration and unit tests on a real Postgres; migrations `stage2_contract_mail`, `handoff_a_witnesses`, `handoff_b_rules`, `handoff_c_quorum`; witnesses, contacts (trust on first use), rules, timer job with injectable clock, quorum requests and votes, cancel on owner activity |
-| Client (React, Vite) | 317 vitest tests in 43 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
+| Client (React, Vite) | 321 vitest tests in 44 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
 | End-to-end | 11 tests, runs in CI: the stage 1 flow (7) and `handoff.e2e.test.ts` (4: timer with injected clock, quorum with a late third vote refused, cancel on owner sign-in, repair after a witness is removed) |
 | Crypto | content format, KDF and key hierarchy unchanged; per-rule release key, Shamir over GF(2^8), SECURITY.md has a Handoff section |
 | Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end; `make check` runs what the four CI jobs run, locally, in about six minutes |
 | Design | applied and extended to the handoff screens; deviations in `docs/design/decisions.md`; the owner's screenshot review is pending |
 | Usability | the owner's first run (2026-10-19) found it too texty and the ideas lost. Reworked 2026-12-15 from the sketches: one sentence and a picture on each screen where an idea first appears, a walk-through on the landing page and the first dashboard visit. Newcomer-tested on the real screens. Page: `docs/design/built/README.md` |
 | Sketches | `client/sketches/`, out of the production build and the Docker context; now say keyholder, without the word switch. `make sketches` shows them |
-| Local mail | with `MAIL_DRIVER=log` nobody can complete email verification or open a witness invite: the log driver logs only the envelope and the outbox route is test-only |
+| Local mail | with `MAIL_DRIVER=log` nobody can complete email verification or open a witness invite: the log driver logs only the envelope and the outbox route is test-only. The house test deployment solves it with a mail catcher; the everyday local stack still has the gap |
+| House test deployment | `deploy/house/`: the Compose stack on rootless Podman on the owner's Linux machine, for testers on the home network, test data only; app on 3300, shared mail inbox (Mailpit) on 3301, starts at boot. The names and the certificate come from the house's proxy, the firewall admits only that proxy; both are set up by the owner. `VITE_TEST_NOTICE` (off by default) shows the test strip |
 | Words | people read "keyholder"; code, API, database, addresses (`/settings/witnesses`, `/witness/:id`) and environment names keep `witness`. "Handoff" stays |
-| Branch | `feat/show-the-ideas` (from `main` at 2645ced, with `design/concept-sketches` merged in): the rework. PR #13, the sketches' draft, is left as it was |
+| Branch | `feat/house-test-deployment` from `main` at dc77a68 |
 
 ## Next steps
 
-- [x] Implement stage 2 and the design application (tasks 1 to 11) (2026-10-14).
-- [x] Open the PR for `feat/stages-2-5` and merge it.
-- [x] Owner: add `MAIL_DRIVER=log` to the local root `.env`.
-- [x] Owner decision on lock at `pagehide`: keep (ruling R18).
-- [x] Implement the handoff, tasks 12 to 21, on `feat/handoff`.
-- [x] Open the PR for `feat/handoff` (#9, 2026-10-14), four CI jobs green.
-- [x] Owner reviewed and merged PR #9 (2026-10-15); `feat/handoff` deleted.
-- [x] Owner merged the `make check` PR (#12, 2026-12-15).
-- [ ] Owner: which VPS and subdomain for a test deployment, and who tries it first (`docs/notes/2026-10-19-usability-and-test-hosting.md`).
-- [x] Concept sketches for witnesses, "2 of 3", the timer and a first-run walk-through, newcomer-tested (2026-12-12); draft PR from `design/concept-sketches`.
-- [x] Owner reacted to the sketches (2026-12-15): keyholder, the rest "in general", any use and not only estate papers; "handoff" stays.
-- [x] Usability rework built into the real screens (2026-12-15).
-- [ ] Owner looks at the built screens (`docs/design/built/README.md`) and merges the PR; PR #13 can then be closed, its commits are in this branch.
-- [ ] Make local and test-deploy email work for verification and witness invites; the owner rejected both the full-body log driver and a verification-off switch, so decide it together with the test-hosting mail choice.
-- [ ] Test deployment on one of the owner's VPSs behind Pangolin (HTTPS is required for WebCrypto); no Supabase needed. Checklist in the notes file.
-- [x] Owner merged the `make tidy` PR (#10, 2026-10-15).
-- [x] Owner-visible request history for the C7 timeline: `GET /api/handoff/requests/mine` (ruling R39), landed in the final fix wave.
+- [x] Owner merged the usability rework (PR #14, 2026-12-15); PR #13 closed with it.
+- [x] Where a test deployment runs and who tries it: the owner's own Linux machine, the owner first, home network only (2026-12-15).
+- [x] Email for the test deployment: a mail catcher beside the app, verification unchanged (2026-12-15).
+- [ ] Owner: the firewall rule and the two proxy names, then the first sign-up from a device on the home network.
+- [ ] After the merge: `deploy/house/house.sh update`, so that the deployment runs from `main`.
+- [ ] A way to show a release without waiting days: the timer runs in real time, so testers will not see the core feature.
+- [ ] Email for the everyday local stack (`make up`) has the same gap; the mail catcher could serve it too.
 - [ ] API follow-ups: a Refuse action for witnesses, the witness set on the witness card.
 - [ ] A durable "last seen" marker for the owner's release notice, so it does not depend on the browser.
 - [ ] Moving a folder out of a covered folder should drop its files' item rows (a file move already does).
-- [x] The test harness keeps per-run state in a per-run file and retries the Postgres port; the interleave tests wait for named lock waiters.
 - [ ] Deferred minors from the reviews are in the PR description.
 - [ ] Later stages per spec section 12: admin role; reproducible client build; hosted service; compliance readiness. Streaming uploads and passkeys remain on the supporting list. Recovery key stays ruled out by the spec.
 - [ ] External security review before anyone stores real data.
@@ -113,8 +103,21 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | 2026-12-15 | "Keyholder" for "witness" everywhere a person reads; "handoff" stays | Owner's choice after the sketches. Code names, API, database and addresses are unchanged, so no migration and links already sent still work |
 | 2026-12-15 | One sentence per screen and a picture that plays once; prose folds under "How it works" | The owner's first run: too texty, and the ideas have to be shown. A loop would nag on a working screen |
 | 2026-12-15 | Pictures follow the product, not the sketch, where they differed | Asking is not a vote; a recipient is never told what a rule covers; only accepted keyholders count; a quorum releases everything marked |
+| 2026-12-15 | The first test deployment is on the owner's own Linux machine, for the home network only, not on a VPS | The owner's call: not out to the world yet, the app is still being worked on |
+| 2026-12-15 | Rootless Podman runs it, through the existing Compose file plus an overlay | Podman was already installed and needs no root; access to Docker's socket would amount to root, and a second definition of the stack would drift |
+| 2026-12-15 | Test email goes to a mail catcher with one shared inbox; verification stays on and the log still holds no message text | Neither of the two fixes the owner declined, no mail leaves the machine, and any address works. The cost, that the whole house can read it, is said in the strip |
+| 2026-12-15 | The deployment listens on the machine's home network address, behind a firewall rule for the proxy only | The proxy with the certificate runs on another machine and cannot reach localhost; Podman's ports obey the firewall, so a forwarder would add a part and no protection |
+| 2026-12-15 | It runs from its own exported copy of a commit, not from the checkout | Switching branches must not change what testers see, or what starts at boot |
 
 ## Session log
+
+### 2026-12-15 · owner's Linux machine, local session · A test deployment for the home network
+
+- **Done.** `deploy/house/`: `house.sh` (update, up, down, wipe, status, logs), a Compose overlay, a systemd user unit and the how-to page. A mail catcher so that testers can verify their address and open invitations. `VITE_TEST_NOTICE` and `VITE_TEST_MAIL_URL`, both empty by default: a strip on every screen that says test copy, no real secrets, data may be wiped, with a link to the shared inbox. The fixed bars take their top from `--notice-h`, which is 0 without the strip. No change to crypto, API behaviour or database.
+- **Verified.** In a browser against the deployment: sign-up, the mail in the inbox, its link, sign-in, one stored item. The same account signed in afterwards and its item decrypted byte for byte after a killed API process (back in 2 s), a start from nothing by the boot service alone (24 s) and an update. The strip at 1280, 390 and 320 px. A real reboot was not done. A deliberately broken version went back to the one before it by itself. From another machine in the house both ports time out before the firewall rule. `make check` and the review: see the pull request.
+- **Corrected on the way.** Podman's own wait-for-network unit cost 90 s at every start. A restarted API came back on a new address that nginx did not follow (502), so its address is fixed. After a network change Compose reused containers without their names, so an update recreates them and keeps the volumes. The review: short pages scrolled by the strip's height; an update that did not start had no way back, and now returns to the version before it. On a busy disk the API could start before a new database was ready (the health check asked the image's temporary first-start server); it now asks over TCP.
+- **Open.** The owner's firewall rule and proxy names; large uploads through the proxy are not tried.
+- **For the next session.** `make check` runs on rootless Podman: start `podman.socket` for the user, set `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock`, use Node 22, and `E2E_BROWSER_PORT=3110` if something has port 3100. `make tidy` does not touch the house deployment. Session: https://claude.ai/code/session_01DhU51AoaeGgsjnZ2BqpfqA
 
 ### 2026-12-15 · owner's Mac, local session · The app shows the ideas: the sketches built into the real screens
 

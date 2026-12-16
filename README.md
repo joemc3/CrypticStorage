@@ -40,6 +40,10 @@ make down          # when finished
 
 The stack refuses to start with empty or placeholder secrets. An existing deployment must add `MAIL_DRIVER` (and `SMTP_URL` plus `MAIL_FROM` for `smtp`) to its `.env` before upgrading, or the API refuses to start. Encrypted objects are kept on the `storage_data` volume by the API's local driver; to use an external S3-compatible store instead, set `STORAGE_DRIVER=s3` and the `S3_*` values in `.env` (see the comments there).
 
+### For testers on a home network
+
+[`deploy/house/`](deploy/house/README.md) runs the same stack on rootless Podman, with a shared mail inbox so that sign-up works without a mail provider and a strip on every screen that says it is a test. Test data only.
+
 ### Without Docker
 
 Node 22 is required.

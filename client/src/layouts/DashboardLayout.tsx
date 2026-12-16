@@ -42,7 +42,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   return (
     <div className="min-h-screen bg-bg text-ink">
       {/* Phone top bar */}
-      <header className="fixed inset-x-0 top-0 z-30 flex h-[60px] items-center justify-between border-b border-line bg-surface pl-4 pr-2 md:hidden">
+      <header className="fixed inset-x-0 top-[var(--notice-h)] z-30 flex h-[60px] items-center justify-between border-b border-line bg-surface pl-4 pr-2 md:hidden">
         <Brand to="/dashboard" />
         <button type="button" onClick={lock} aria-label="Lock now" className={`flex h-11 w-11 items-center justify-center rounded-lg text-ink-2 hover:text-ink ${focus}`}>
           <LockClosedIcon className="h-5 w-5" />
@@ -50,7 +50,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       </header>
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface md:flex">
+      <aside className="fixed bottom-0 left-0 top-[var(--notice-h)] z-30 hidden w-60 flex-col border-r border-line bg-surface md:flex">
         <div className="px-5 pb-4 pt-5">
           <Brand to="/dashboard" />
         </div>

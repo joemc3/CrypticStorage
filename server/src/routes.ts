@@ -12,6 +12,7 @@ import { handler, ok } from './lib/http';
 import { clearOutbox, outbox } from './lib/mail';
 import { setClockOverride } from './lib/clock';
 import { runHandoffTimer } from './jobs/handoff';
+import { MAX_FILE_BYTES } from './config/limits';
 import { z } from 'zod';
 
 export const apiRouter = Router();
@@ -32,6 +33,12 @@ apiRouter.get(
       time: new Date().toISOString(),
     });
   })
+);
+
+// Public: the app states the file size limit from this one number.
+apiRouter.get(
+  '/limits',
+  handler(async (_req, res) => ok(res, { maxFileSize: MAX_FILE_BYTES }))
 );
 
 apiRouter.use('/auth', authRouter);

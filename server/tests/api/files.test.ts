@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import { api, bearer, closeDatabase, downloadFile, fileMetadata, prepareDatabase, registerUser, uploadFile } from '../helpers/api';
 import { prisma } from '../../src/config/prisma';
+import { MAX_ENCRYPTED_BYTES, MAX_FILE_BYTES, encryptedSizeFor, formatLimit } from '../../src/config/limits';
 
 beforeEach(prepareDatabase);
 afterAll(closeDatabase);
@@ -54,16 +55,16 @@ describe('upload flow', () => {
 
   it('rejects an upload token for a different file and a download token used for upload', async () => {
     const user = await registerUser();
-    const a = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(10));
-    const b = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(10));
+    const a = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(32));
+    const b = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(32));
     const tokenA = new URL(a.body.data.uploadUrl, 'http://x').searchParams.get('token')!;
-    const crossed = await api().put(`/api/files/${b.body.data.fileId}/content?token=${encodeURIComponent(tokenA)}`).send(randomBytes(10));
+    const crossed = await api().put(`/api/files/${b.body.data.fileId}/content?token=${encodeURIComponent(tokenA)}`).send(randomBytes(32));
     expect(crossed.status).toBe(404);
 
-    const file = await uploadFile(user, randomBytes(10));
+    const file = await uploadFile(user, randomBytes(32));
     const dl = await api().get(`/api/files/${file.id}/download-url`).set(bearer(user));
     const dlToken = new URL(dl.body.data.downloadUrl, 'http://x').searchParams.get('token')!;
-    const misuse = await api().put(`/api/files/${file.id}/content?token=${encodeURIComponent(dlToken)}`).send(randomBytes(10));
+    const misuse = await api().put(`/api/files/${file.id}/content?token=${encodeURIComponent(dlToken)}`).send(randomBytes(32));
     expect(misuse.status).toBe(401);
   });
 
@@ -85,11 +86,34 @@ describe('upload flow', () => {
     expect((await api().get(`/api/files/${r2.body.data.fileId}`).set(bearer(user))).status).toBe(404);
   });
 
-  it('allows an empty file', async () => {
+  it('serves the limit to anyone', async () => {
+    const res = await api().get('/api/limits');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ maxFileSize: MAX_FILE_BYTES });
+  });
+
+  it('accepts a reservation for a file of exactly the limit and refuses one byte more', async () => {
     const user = await registerUser();
-    const file = await uploadFile(user, Buffer.alloc(0));
-    expect(file.encryptedSize).toBe(0);
-    expect((await downloadFile(user, file.id)).length).toBe(0);
+    await prisma.user.update({ where: { id: user.id }, data: { storageQuota: BigInt(MAX_ENCRYPTED_BYTES) * 2n } });
+
+    const exact = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(encryptedSizeFor(MAX_FILE_BYTES)));
+    expect(exact.status).toBe(201);
+
+    const over = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(encryptedSizeFor(MAX_FILE_BYTES + 1)));
+    expect(over.status).toBe(422);
+    expect(over.body.errors.encryptedSize).toEqual([`Files can be at most ${formatLimit(MAX_FILE_BYTES)}`]);
+
+    const impossible = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(MAX_ENCRYPTED_BYTES + 1));
+    expect(impossible.status).toBe(422);
+    const tooSmall = await api().post('/api/files/upload-url').set(bearer(user)).send(fileMetadata(5));
+    expect(tooSmall.status).toBe(422);
+  });
+
+  it('allows an empty file (its ciphertext is one tag)', async () => {
+    const user = await registerUser();
+    const file = await uploadFile(user, Buffer.alloc(encryptedSizeFor(0)));
+    expect(file.encryptedSize).toBe(encryptedSizeFor(0));
+    expect((await downloadFile(user, file.id)).length).toBe(encryptedSizeFor(0));
   });
 });
 
@@ -140,14 +164,14 @@ describe('file management', () => {
     const alice = await registerUser();
     const bob = await registerUser();
     const bobFolder = await api().post('/api/folders').set(bearer(bob)).send({ encryptedName: 'x', encryptedNameIV: 'ivivivivivivivivi' });
-    const file = await uploadFile(alice, randomBytes(10));
+    const file = await uploadFile(alice, randomBytes(32));
     const res = await api().post(`/api/files/${file.id}/move`).set(bearer(alice)).send({ folderId: bobFolder.body.data.id });
     expect(res.status).toBe(404);
   });
 
   it('records activity', async () => {
     const user = await registerUser();
-    await uploadFile(user, randomBytes(10));
+    await uploadFile(user, randomBytes(32));
     // Audit writes are fire-and-forget; poll until they land (a slow CI runner can take more than one tick).
     const wanted = ['auth.register', 'file.upload.start', 'file.upload.complete'];
     let res = await api().get('/api/activity').set(bearer(user));

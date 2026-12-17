@@ -203,6 +203,11 @@ export interface UserShare {
   createdAt: string;
 }
 
+/** What the server will accept. `maxFileSize` is the largest plaintext file, in bytes. */
+export interface Limits {
+  maxFileSize: number;
+}
+
 export interface StorageStats {
   used: number;
   limit: number;
@@ -632,6 +637,9 @@ class ApiService {
   }
   regenerateBackupCodes(passwordHash: string): Promise<{ backupCodes: string[] }> {
     return this.post('/users/2fa/backup-codes', { passwordHash });
+  }
+  getLimits(): Promise<Limits> {
+    return this.get('/limits');
   }
   getStorageStats(): Promise<StorageStats> {
     return this.get('/storage/stats');

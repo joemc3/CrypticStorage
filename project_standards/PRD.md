@@ -41,7 +41,7 @@ To provide the most secure and private file storage solution available, where us
 #### 2. File Operations
 - Drag-and-drop file upload
 - Client-side encryption using AES-256-GCM
-- Chunked upload for large files (up to 5GB)
+- Uploads are limited to the size the app states (one number, `server/src/config/limits.ts`) until streaming is built; the browser holds a whole file in memory
 - File organization with folders
 - File versioning (keep last 10 versions)
 - Real-time upload/download progress

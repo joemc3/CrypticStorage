@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { env } from '../../config/env';
+import { MAX_FILE_BYTES, formatLimit, isAllowedEncryptedSize } from '../../config/limits';
 
 export const uuid = z.string().uuid();
 const encrypted = z.string().min(1).max(4096);
@@ -12,7 +12,11 @@ export const createUploadSchema = z.object({
   fileKeyIV: ivString,
   /** Base nonce for chunked content encryption. */
   iv: ivString,
-  encryptedSize: z.number().int().min(0).max(env.MAX_FILE_SIZE_BYTES),
+  encryptedSize: z
+    .number()
+    .int()
+    .min(0)
+    .refine(isAllowedEncryptedSize, { message: `Files can be at most ${formatLimit(MAX_FILE_BYTES)}` }),
   mimeType: z.string().trim().min(1).max(255).default('application/octet-stream'),
   folderId: uuid.optional(),
 });

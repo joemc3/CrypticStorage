@@ -148,12 +148,40 @@ function undecryptable(file: FileMetadata): FileListItem {
 // Upload
 // ============================================================================
 
+let maxFileSize: Promise<number> | null = null;
+
+/** The largest file the server accepts, in bytes. One fetch per page load; a failed fetch is retried by the next call. */
+export function getMaxFileSize(): Promise<number> {
+  if (!maxFileSize) {
+    const pending = ApiService.getLimits().then((l) => l.maxFileSize);
+    maxFileSize = pending;
+    pending.catch(() => {
+      if (maxFileSize === pending) maxFileSize = null;
+    });
+  }
+  return maxFileSize;
+}
+
+/** Forget the fetched limit (tests). */
+export function resetMaxFileSize(): void {
+  maxFileSize = null;
+}
+
+/** The plain sentence for a file over the limit; the drop zone and the upload say the same thing. */
+export function tooLargeMessage(name: string, size: number, max: number): string {
+  return `${name} is ${formatFileSize(size)}. Files can be at most ${formatFileSize(max)}.`;
+}
+
 export async function uploadFile(file: File, folderId?: string, onProgress?: (p: UploadProgress) => void): Promise<FileListItem> {
   const masterKey = requireMasterKey();
   const progress: UploadProgress = { fileName: file.name, totalSize: file.size, uploadedSize: 0, percentage: 0, status: 'preparing' };
   const report = (patch: Partial<UploadProgress>) => onProgress?.(Object.assign(progress, patch));
 
   try {
+    // Before any key is made, any byte is encrypted or the server hears of it.
+    const max = await getMaxFileSize();
+    if (file.size > max) throw new Error(tooLargeMessage(file.name, file.size, max));
+
     report({ status: 'encrypting' });
     const fileKey = await CryptoService.generateAesKey();
     const encryptedName = await CryptoService.encryptString(file.name, fileKey);
@@ -394,6 +422,8 @@ export function getFileExtension(filename: string): string {
 }
 
 const FileService = {
+  getMaxFileSize,
+  tooLargeMessage,
   fileKeyFor,
   uploadFile,
   downloadFile,

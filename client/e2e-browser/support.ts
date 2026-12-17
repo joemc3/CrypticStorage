@@ -150,6 +150,7 @@ export async function mockVaultApi(page: Page, scenario: VaultScenario = {}) {
     if (method === 'GET') {
       if (path === '/users/profile') return route.fulfill(ok(fx.user));
       if (path === '/storage/stats') return route.fulfill(ok(fx.stats));
+      if (path === '/limits') return route.fulfill(ok({ maxFileSize: 256 * 1024 * 1024 }));
       if (path === '/files') {
         const rows = fx.files[url.searchParams.get('folderId') ?? 'root'] ?? [];
         return route.fulfill(ok(rows.map((f: { id: string }) => (f.id === 'file-deed' ? { ...f, shareCount: 1 } : f))));

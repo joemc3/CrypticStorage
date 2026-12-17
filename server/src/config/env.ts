@@ -59,7 +59,6 @@ const schema = z
     WITNESS_MAY_BE_RECIPIENT: boolean.default(true),
 
     DEFAULT_STORAGE_QUOTA_BYTES: z.coerce.number().int().positive().default(10 * 1024 ** 3),
-    MAX_FILE_SIZE_BYTES: z.coerce.number().int().positive().default(5 * 1024 ** 3),
     PENDING_UPLOAD_TTL_HOURS: z.coerce.number().int().positive().default(24),
   })
   .superRefine((env, ctx) => {

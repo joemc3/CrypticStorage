@@ -102,6 +102,8 @@ All routes live under `/api` and return `{ success, data }` or `{ success: false
 | Contacts | `POST /contacts/:userId/seen`, `PUT /contacts/:userId/trust` (trust on first use for public keys) |
 | Handoff | `GET/POST /handoff/rules`, `GET/DELETE /handoff/rules/:id`, `PUT /handoff/rules/:id/{shares,items}`, `GET /handoff/for-me`, `GET/POST /handoff/requests`, `GET /handoff/requests/mine`, `POST /handoff/requests/:id/votes` |
 
+The largest file is fixed in `server/src/config/limits.ts` and served at `GET /api/limits`; the app states that one number and the server enforces it. It is not an environment setting because the browser holds a whole file in memory while it encrypts, so a bigger number in a config file would only promise what the browser cannot do.
+
 Uploads are a three-step reservation so the server can verify size and quota before a file becomes visible. When the storage driver can presign (S3 with `S3_PUBLIC_ENDPOINT`), the upload and download URLs point straight at object storage; otherwise they point at `/api/files/:id/content` with a short-lived token and the API streams the bytes.
 
 ## Configuration
@@ -122,7 +124,7 @@ Everything is read from the environment and validated at startup (`server/src/co
 | `SMTP_URL`, `MAIL_FROM` | required when `MAIL_DRIVER=smtp`: connection URL and the From address |
 | `WITNESS_MIN_N`, `WITNESS_MAX_N` | smallest and largest keyholder set a person can hold (defaults `2` and `7`) |
 | `WITNESS_MAY_BE_RECIPIENT` | whether a keyholder can also be a recipient of the owner's rules (default `true`) |
-| `DEFAULT_STORAGE_QUOTA_BYTES`, `MAX_FILE_SIZE_BYTES` | limits |
+| `DEFAULT_STORAGE_QUOTA_BYTES` | each person's storage quota |
 
 ## License
 

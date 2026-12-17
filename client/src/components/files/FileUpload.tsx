@@ -3,6 +3,7 @@ import { useDropzone, type FileRejection } from 'react-dropzone';
 import { ArrowUpTrayIcon, CheckIcon, ExclamationTriangleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import { Button } from '../common/Button';
 import { ProgressBar } from '../common/ProgressBar';
+import { formatFileSize, tooLargeMessage } from '../../services/file.service';
 import type { UploadProgress } from '../../stores/file.store';
 
 export interface FileUploadProps {
@@ -14,21 +15,23 @@ export interface FileUploadProps {
   disabled?: boolean;
 }
 
-function formatFileSize(bytes: number): string {
-  if (bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-  return `${Math.round((bytes / 1024 ** i) * 100) / 100} ${units[i]}`;
-}
-
-export const FileUpload: React.FC<FileUploadProps> = ({ onUpload, uploads = [], maxFiles = 20, maxSize = 5 * 1024 ** 3, disabled = false }) => {
-  const [rejected, setRejected] = useState<{ name: string; reason: string }[]>([]);
+export const FileUpload: React.FC<FileUploadProps> = ({ onUpload, uploads = [], maxFiles = 20, maxSize, disabled = false }) => {
+  const [rejected, setRejected] = useState<{ key: string; text: string }[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
   const onDrop = useCallback(
     async (accepted: File[], rejections: FileRejection[]) => {
       if (disabled) return;
-      setRejected(rejections.map((r) => ({ name: r.file.name, reason: r.errors[0]?.message ?? 'Rejected' })));
+      setRejected(
+        rejections.map((r, i) => {
+          const first = r.errors[0];
+          const text =
+            first?.code === 'file-too-large' && maxSize !== undefined
+              ? tooLargeMessage(r.file.name, maxSize)
+              : `${r.file.name}: ${first?.message ?? 'Rejected'}`;
+          return { key: `${i}-${r.file.name}`, text };
+        })
+      );
       if (accepted.length === 0) return;
       setIsUploading(true);
       try {
@@ -37,7 +40,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUpload, uploads = [], 
         setIsUploading(false);
       }
     },
-    [onUpload, disabled]
+    [onUpload, disabled, maxSize]
   );
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({ onDrop, maxFiles, maxSize, disabled: disabled || isUploading });
@@ -73,15 +76,15 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUpload, uploads = [], 
         )}
         <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] leading-[18px] text-ink-3">
           <LockClosedIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          Encrypted in your browser before upload. Up to {maxFiles} files, {formatFileSize(maxSize)} each.
+          Encrypted in your browser before upload. Up to {maxFiles} files{maxSize !== undefined ? `, ${formatFileSize(maxSize)} each` : ''}.
         </p>
       </div>
 
       {rejected.length > 0 && (
         <ul className="flex flex-col gap-1" role="list">
           {rejected.map((r) => (
-            <li key={r.name} className="flex items-center gap-2 text-sm text-danger-text">
-              <ExclamationTriangleIcon className="h-4 w-4 flex-none" aria-hidden="true" /> {r.name}: {r.reason}
+            <li key={r.key} className="flex items-center gap-2 text-sm text-danger-text">
+              <ExclamationTriangleIcon className="h-4 w-4 flex-none" aria-hidden="true" /> {r.text}
             </li>
           ))}
         </ul>

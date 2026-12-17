@@ -36,7 +36,7 @@ describe('share links', () => {
 
   it('gates the download behind a password but still exposes ciphertext metadata', async () => {
     const owner = await registerUser();
-    const file = await uploadFile(owner, randomBytes(10));
+    const file = await uploadFile(owner, randomBytes(32));
     const link = await api().post('/api/shares/links').set(bearer(owner)).send({ fileId: file.id, password: 'hunter2' });
     const token = link.body.data.token;
 
@@ -50,7 +50,7 @@ describe('share links', () => {
 
   it('honours expiry and revocation', async () => {
     const owner = await registerUser();
-    const file = await uploadFile(owner, randomBytes(10));
+    const file = await uploadFile(owner, randomBytes(32));
 
     const past = await api().post('/api/shares/links').set(bearer(owner)).send({ fileId: file.id, expiresAt: new Date(Date.now() - 1000).toISOString() });
     expect(past.status).toBe(422);
@@ -67,7 +67,7 @@ describe('share links', () => {
   it('only the owner can create or revoke links', async () => {
     const owner = await registerUser();
     const other = await registerUser();
-    const file = await uploadFile(owner, randomBytes(10));
+    const file = await uploadFile(owner, randomBytes(32));
     expect((await api().post('/api/shares/links').set(bearer(other)).send({ fileId: file.id })).status).toBe(404);
     const link = await api().post('/api/shares/links').set(bearer(owner)).send({ fileId: file.id });
     expect((await api().delete(`/api/shares/links/${link.body.data.id}`).set(bearer(other))).status).toBe(404);
@@ -112,7 +112,7 @@ describe('user-to-user shares', () => {
 
   it('rejects unknown recipients and self-shares', async () => {
     const owner = await registerUser();
-    const file = await uploadFile(owner, randomBytes(10));
+    const file = await uploadFile(owner, randomBytes(32));
     const payload = { fileId: file.id, encryptedFileKey: randomBytes(64).toString('base64') };
     expect((await api().post('/api/shares').set(bearer(owner)).send({ ...payload, recipientEmail: 'ghost@example.com' })).status).toBe(404);
     expect((await api().post('/api/shares').set(bearer(owner)).send({ ...payload, recipientEmail: owner.email })).status).toBe(400);

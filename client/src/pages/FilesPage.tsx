@@ -19,6 +19,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { ListRow, RowList } from '../components/common/ListRow';
 import { formatDate } from '../components/files/FileItem';
 import { useFiles } from '../hooks/useFiles';
+import { useFileSizeLimit } from '../hooks/useFileSizeLimit';
 import { useUIStore } from '../stores/ui.store';
 import FileService, { formatFileSize } from '../services/file.service';
 import ShareService, { type ShareLinkWithKey } from '../services/share.service';
@@ -66,6 +67,7 @@ export const FilesPage: React.FC<FilesPageProps> = ({ view = 'files' }) => {
     deleteFolder,
     toggleFileSelection,
   } = useFiles();
+  const maxFileSize = useFileSizeLimit();
   const addToast = useUIStore((s) => s.addToast);
   const rules = useRules();
   const [flow, setFlow] = useState<FlowIntent | null>(null);
@@ -382,7 +384,7 @@ export const FilesPage: React.FC<FilesPageProps> = ({ view = 'files' }) => {
         </p>
 
         <Modal isOpen={showUpload} onClose={() => setShowUpload(false)} title="Upload files" size="lg">
-          <FileUpload onUpload={handleUpload} uploads={uploads} />
+          <FileUpload onUpload={handleUpload} uploads={uploads} maxSize={maxFileSize} />
         </Modal>
 
         <Modal isOpen={showCreateFolder} onClose={() => setShowCreateFolder(false)} title="New folder" size="sm">

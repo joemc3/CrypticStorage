@@ -20,7 +20,7 @@ describe('FileUpload', () => {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File([new Uint8Array(2048)], 'big.bin');
     fireEvent.change(input, { target: { files: [file] } });
-    await waitFor(() => expect(screen.getByText(/big\.bin is 2 KB\. Files can be at most 1000 B\./)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/big\.bin is too large\. Files can be at most 1000 B\./)).toBeInTheDocument());
     expect(screen.queryByText(/larger than/)).not.toBeInTheDocument();
     expect(onUpload).not.toHaveBeenCalled();
   });

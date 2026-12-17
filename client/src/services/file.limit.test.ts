@@ -24,7 +24,7 @@ describe('file size limit', () => {
     const put = vi.spyOn(ApiService, 'uploadContent');
     const progress = vi.fn();
 
-    await expect(uploadFile(fileOfSize('holiday.mov', LIMIT + 1), undefined, progress)).rejects.toThrow('holiday.mov is 1 GB. Files can be at most 1 GB.');
+    await expect(uploadFile(fileOfSize('holiday.mov', LIMIT + 1), undefined, progress)).rejects.toThrow('holiday.mov is too large. Files can be at most 1 GB.');
 
     expect(encrypt).not.toHaveBeenCalled();
     expect(reserve).not.toHaveBeenCalled();
@@ -32,8 +32,8 @@ describe('file size limit', () => {
     expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'failed' }));
   });
 
-  it('names the size in plain words', async () => {
-    await expect(uploadFile(fileOfSize('holiday.mov', Math.round(1.2 * LIMIT)))).rejects.toThrow('holiday.mov is 1.2 GB. Files can be at most 1 GB.');
+  it('names the limit in plain words', async () => {
+    await expect(uploadFile(fileOfSize('holiday.mov', Math.round(1.2 * LIMIT)))).rejects.toThrow('holiday.mov is too large. Files can be at most 1 GB.');
   });
 
   it('lets a file of exactly the limit through to encryption', async () => {

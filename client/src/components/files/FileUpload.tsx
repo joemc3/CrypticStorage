@@ -27,7 +27,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUpload, uploads = [], 
           const first = r.errors[0];
           const text =
             first?.code === 'file-too-large' && maxSize !== undefined
-              ? tooLargeMessage(r.file.name, r.file.size, maxSize)
+              ? tooLargeMessage(r.file.name, maxSize)
               : `${r.file.name}: ${first?.message ?? 'Rejected'}`;
           return { key: `${r.file.name}-${r.file.size}`, text };
         })

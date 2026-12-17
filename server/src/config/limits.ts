@@ -8,8 +8,15 @@
  * `GET /api/limits`; nothing else states it.
  */
 
-/** Largest *plaintext* file, in bytes. A whole number of MiB. */
-export const MAX_FILE_BYTES = 1024 * 1024 * 1024;
+/**
+ * Largest *plaintext* file, in bytes. A whole number of MiB.
+ *
+ * 256 MiB is the largest size seen to go up and come back whole every time it was tried, in
+ * Chromium and WebKit, on the local stack and through the house test copy's proxy (2026-12-17).
+ * 512 MiB failed to upload in some Chromium runs and Chromium cancels saving a download at about
+ * 976 MiB, so do not raise it without measuring again. Firefox is unmeasured.
+ */
+export const MAX_FILE_BYTES = 256 * 1024 * 1024;
 
 /**
  * Mirror of the content format (v1). Must match CHUNK_SIZE and GCM_TAG_BYTES in

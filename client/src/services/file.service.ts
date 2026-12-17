@@ -168,8 +168,9 @@ export function resetMaxFileSize(): void {
 }
 
 /** The plain sentence for a file over the limit; the drop zone and the upload say the same thing. */
-export function tooLargeMessage(name: string, size: number, max: number): string {
-  return `${name} is ${formatFileSize(size)}. Files can be at most ${formatFileSize(max)}.`;
+export function tooLargeMessage(name: string, max: number): string {
+  // Not "is 1 GB": a file one byte over would read as the same size as the limit.
+  return `${name} is too large. Files can be at most ${formatFileSize(max)}.`;
 }
 
 export async function uploadFile(file: File, folderId?: string, onProgress?: (p: UploadProgress) => void): Promise<FileListItem> {
@@ -180,7 +181,7 @@ export async function uploadFile(file: File, folderId?: string, onProgress?: (p:
   try {
     // Before any key is made, any byte is encrypted or the server hears of it.
     const max = await getMaxFileSize();
-    if (file.size > max) throw new Error(tooLargeMessage(file.name, file.size, max));
+    if (file.size > max) throw new Error(tooLargeMessage(file.name, max));
 
     report({ status: 'encrypting' });
     const fileKey = await CryptoService.generateAesKey();

@@ -43,6 +43,16 @@ describe('file size limit', () => {
     expect(encrypt).toHaveBeenCalledOnce();
   });
 
+  it("shows the server's sentence when the server refuses the size", async () => {
+    vi.spyOn(CryptoService, 'encryptFile').mockResolvedValue({ encryptedBlob: new Blob([new Uint8Array(32)]), iv: 'AAAAAAAAAAAAAAAA', chunkCount: 1 });
+    vi.spyOn(ApiService, 'createUploadUrl').mockRejectedValue({
+      message: 'Invalid body',
+      statusCode: 422,
+      errors: { encryptedSize: ['Files can be at most 256 MB'] },
+    });
+    await expect(uploadFile(fileOfSize('tab-left-open.bin', 16))).rejects.toThrow('Files can be at most 256 MB');
+  });
+
   it('fetches the limit once and retries after a failure', async () => {
     const get = vi.mocked(ApiService.getLimits);
     expect(await getMaxFileSize()).toBe(LIMIT);

@@ -2,8 +2,8 @@
 project: CrypticStorage
 repo: https://github.com/joemc3/CrypticStorage
 journal_format: 1
-updated: 2026-12-15
-last_session: 2026-12-15
+updated: 2026-12-17
+last_session: 2026-12-17
 ---
 
 # CrypticStorage · project journal
@@ -14,12 +14,12 @@ Structure is fixed so it can be parsed: the frontmatter above, then the four sec
 
 ## Current state
 
-Stage 2, the design application and the handoff subsystem (slices A witnesses, B rules and timer, C quorum) are on `main` (PR #9 merged 2026-10-15). The product is a safe with a contract signup, mandatory email verification, auto-lock and the reconciled design, plus witnesses with trust on first use, handoff rules released by a timer or a witness quorum, and an end-to-end run that proves both paths byte for byte.
+Stage 2, the design application, the handoff subsystem (slices A witnesses, B rules and timer, C quorum), the usability rework (PR #14) and the house test deployment (PR #15, merged 2026-12-16 as c2d7740) are on `main`. Branch `fix/honest-size-limit` replaces the "5 GB each" promise with one honest limit of 256 MiB. The product is a safe with a contract signup, mandatory email verification, auto-lock and the reconciled design, plus witnesses with trust on first use, handoff rules released by a timer or a witness quorum, and an end-to-end run that proves both paths byte for byte.
 
 | Area | State |
 |---|---|
-| Server (Express, Prisma, Postgres) | 166 integration and unit tests on a real Postgres; migrations `stage2_contract_mail`, `handoff_a_witnesses`, `handoff_b_rules`, `handoff_c_quorum`; witnesses, contacts (trust on first use), rules, timer job with injectable clock, quorum requests and votes, cancel on owner activity |
-| Client (React, Vite) | 321 vitest tests in 44 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
+| Server (Express, Prisma, Postgres) | 174 integration and unit tests on a real Postgres; `GET /api/limits` and the size limit in `config/limits.ts`; migrations `stage2_contract_mail`, `handoff_a_witnesses`, `handoff_b_rules`, `handoff_c_quorum`; witnesses, contacts (trust on first use), rules, timer job with injectable clock, quorum requests and votes, cancel on owner activity |
+| Client (React, Vite) | 329 vitest tests in 46 files; Shamir and handoff crypto, witness, rules and release services; the four idea pictures in `client/src/components/ideas/`; Playwright smoke 76 checks (routes, and every picture to its last phase) |
 | End-to-end | 11 tests, runs in CI: the stage 1 flow (7) and `handoff.e2e.test.ts` (4: timer with injected clock, quorum with a late third vote refused, cancel on owner sign-in, repair after a witness is removed) |
 | Crypto | content format, KDF and key hierarchy unchanged; per-rule release key, Shamir over GF(2^8), SECURITY.md has a Handoff section |
 | Ops | `WITNESS_MIN_N`, `WITNESS_MAX_N`, `WITNESS_MAY_BE_RECIPIENT` in env; handoff job runs in the API process; CI unchanged (four jobs); `make tidy` stops the local stack at session end; `make check` runs what the four CI jobs run, locally, in about six minutes |
@@ -27,24 +27,26 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | Usability | the owner's first run (2026-10-19) found it too texty and the ideas lost. Reworked 2026-12-15 from the sketches: one sentence and a picture on each screen where an idea first appears, a walk-through on the landing page and the first dashboard visit. Newcomer-tested on the real screens. Page: `docs/design/built/README.md` |
 | Sketches | `client/sketches/`, out of the production build and the Docker context; now say keyholder, without the word switch. `make sketches` shows them |
 | Local mail | with `MAIL_DRIVER=log` nobody can complete email verification or open a witness invite: the log driver logs only the envelope and the outbox route is test-only. The house test deployment solves it with a mail catcher; the everyday local stack still has the gap |
-| House test deployment | `deploy/house/`: the Compose stack on rootless Podman on the owner's Linux machine, for testers on the home network, test data only; app on 3300, shared mail inbox (Mailpit) on 3301, starts at boot. The names and the certificate come from the house's proxy, the firewall admits only that proxy; both are set up by the owner. `VITE_TEST_NOTICE` (off by default) shows the test strip |
+| File size | One limit, 256 MiB of plaintext, in `server/src/config/limits.ts` only. The server checks the encrypted size against it, so a file of exactly 256 MiB is accepted. It is served at `GET /api/limits`. The client refuses a larger file before any key is made or any byte is sent, in the drop zone and again in `uploadFile`, so that any later entry point is covered too. When the server refuses a size, the person sees its sentence, not "Invalid body". The `MAX_FILE_SIZE_BYTES` environment setting is gone. Streaming is not built; what it would take, with the measurements: `docs/notes/2026-12-17-streaming-large-files.md` |
+| House test deployment | `deploy/house/`: the Compose stack on rootless Podman on the owner's Linux machine, for testers on the home network, test data only; app on 3300, shared mail inbox (Mailpit) on 3301, starts at boot. It answers at `crypticstorage.2524.org` and `crypticstorage-mail.2524.org` through the house's proxy (Nginx Proxy Manager, which refuses a request body over 2,000 MiB); the firewall admits only that proxy. It runs `main` at c2d7740 and came back by itself after a real restart of joeco on 2026-12-17. `VITE_TEST_NOTICE` (off by default) shows the test strip |
 | Words | people read "keyholder"; code, API, database, addresses (`/settings/witnesses`, `/witness/:id`) and environment names keep `witness`. "Handoff" stays |
-| Branch | `feat/house-test-deployment` from `main` at dc77a68 |
+| Branch | `fix/honest-size-limit` from `main` at c2d7740 |
 
 ## Next steps
 
-- [x] Owner merged the usability rework (PR #14, 2026-12-15); PR #13 closed with it.
-- [x] Where a test deployment runs and who tries it: the owner's own Linux machine, the owner first, home network only (2026-12-15).
-- [x] Email for the test deployment: a mail catcher beside the app, verification unchanged (2026-12-15).
-- [ ] Owner: the firewall rule and the two proxy names, then the first sign-up from a device on the home network.
-- [ ] After the merge: `deploy/house/house.sh update`, so that the deployment runs from `main`.
+- [x] Owner: the firewall rule and the two proxy names (2026-12-16); both names answer over https.
+- [x] After the merge of PR #15: the house copy runs from `main` (c2d7740) and came back by itself after a real restart of joeco (2026-12-17).
+- [x] Large files through the proxy tried (2026-12-17); the stated 5 GB did not hold, so the limit is now an honest 256 MiB (this branch).
+- [ ] After this branch merges: `deploy/house/house.sh update` on joeco, then walk the limit through the proxy with a test account that is removed afterwards.
+- [ ] Streaming uploads and downloads, when they are needed (owner, 2026-12-17: "we'll figure out streaming when we have to"). What it would take: `docs/notes/2026-12-17-streaming-large-files.md`. Firefox is unmeasured at any size.
+- [ ] With `S3_PUBLIC_ENDPOINT` set, a presigned upload URL does not limit the size of what is sent (`server/src/storage/s3.ts`, `_maxBytes` unused). Confirm refuses a wrong size and deletes the object, but unconfirmed bytes sit uncounted until the pending-upload sweep (24 h). Older than the size limit; a presigned POST with a content-length range would close it. The local driver is not affected.
 - [ ] A way to show a release without waiting days: the timer runs in real time, so testers will not see the core feature.
 - [ ] Email for the everyday local stack (`make up`) has the same gap; the mail catcher could serve it too.
 - [ ] API follow-ups: a Refuse action for witnesses, the witness set on the witness card.
 - [ ] A durable "last seen" marker for the owner's release notice, so it does not depend on the browser.
 - [ ] Moving a folder out of a covered folder should drop its files' item rows (a file move already does).
 - [ ] Deferred minors from the reviews are in the PR description.
-- [ ] Later stages per spec section 12: admin role; reproducible client build; hosted service; compliance readiness. Streaming uploads and passkeys remain on the supporting list. Recovery key stays ruled out by the spec.
+- [ ] Later stages per spec section 12: admin role; reproducible client build; hosted service; compliance readiness. Passkeys remain on the supporting list. Recovery key stays ruled out by the spec.
 - [ ] External security review before anyone stores real data.
 
 ## Decisions
@@ -108,8 +110,27 @@ Stage 2, the design application and the handoff subsystem (slices A witnesses, B
 | 2026-12-15 | Test email goes to a mail catcher with one shared inbox; verification stays on and the log still holds no message text | Neither of the two fixes the owner declined, no mail leaves the machine, and any address works. The cost, that the whole house can read it, is said in the strip |
 | 2026-12-15 | The deployment listens on the machine's home network address, behind a firewall rule for the proxy only | The proxy with the certificate runs on another machine and cannot reach localhost; Podman's ports obey the firewall, so a forwarder would add a part and no protection |
 | 2026-12-15 | It runs from its own exported copy of a commit, not from the checkout | Switching branches must not change what testers see, or what starts at boot |
+| 2026-12-17 | The file size limit is an honest 256 MiB of plaintext; streaming waits until it is needed | The owner's call: core functionality working correctly first. The client holds whole files in memory. 256 MiB was the largest size seen to go up and come back whole every time it was tried, in Chromium and WebKit, locally and through the house proxy. 512 MiB failed to upload in two Chromium modes, and Chromium cancels saving a download from about 976 MiB |
+| 2026-12-17 | The limit is one constant on the server, served at `GET /api/limits`; the `MAX_FILE_SIZE_BYTES` environment setting is removed | One definition for both halves. A configurable number the browser cannot honour is how "5 GB" came about. A new endpoint, added to the client's contract first |
+| 2026-12-17 | The server counts the limit in plaintext and accepts only encrypted sizes a real ciphertext can have | The old check against the encrypted size refused a file of exactly the stated size. A ciphertext is never under 16 bytes (an empty file seals to one tag), so a reservation of 0 bytes, or of any size no ciphertext can have, now gets a 422. Test fixtures with 5- and 10-byte bodies now use 32 bytes |
 
 ## Session log
+
+### 2026-12-17 · the owner's Mac, local session · An honest file size limit of 256 MiB
+
+- **Done.** The "5 GB each" promise is replaced by one limit, 256 MiB of plaintext, in `server/src/config/limits.ts`. It is served at a new `GET /api/limits` and enforced on both sides. The server accepts only encrypted sizes a real ciphertext can have, counting the limit in plaintext, so a file of exactly 256 MiB passes. The client refuses a larger file in the drop zone and again in `uploadFile`, before any key, encryption or request, with "<name> is too large. Files can be at most 256 MB." The `MAX_FILE_SIZE_BYTES` setting is removed. What streaming would take: `docs/notes/2026-12-17-streaming-large-files.md`. No change to the content format, the KDF or the key hierarchy.
+- **Measured.** On the local stack, the real UI under Playwright, single runs unless stated:
+  - 256 MiB came back whole every time it was tried: three Chromium modes and WebKit.
+  - 512 MiB came back whole in WebKit and two Chromium modes, but its upload failed in two other Chromium modes (`ERR_BLOB_OUT_OF_MEMORY`, three runs).
+  - Chromium cancels saving a download at about 976 MiB and up, and saves it at 960 MiB and below, after a full GET and a full-size decrypted Blob. So the server, the decryption and the 10 s revoke are ruled out.
+  - WebKit closed the page at 1 GiB.
+  - Firefox is unmeasured: it would not start inside the sandbox, and nothing was run outside it.
+
+  On the house copy through its proxy (headless Chromium, the joeco lead, the same day): 256 and 512 MiB came back whole; 1 GiB and 1990 MiB uploaded but did not come back; the proxy refuses bodies over 2,000 MiB; 3 GiB and up never left the browser; exactly 5 GiB got a 422 from the app. The measuring browsers took the focus on the owner's desktop and were stopped at once. No browser runs on the Mac any more.
+- **Also.** joeco was restarted at 13:23, and the house copy came back by itself at c2d7740 with four containers healthy.
+- **Verified.** `make typecheck` clean; server 174, client 329 in 46 files, end-to-end 11, all passing. One fresh review found nothing serious: an "Invalid body" message on a server refusal and two nits were fixed, and the S3 presigned-upload size gap, older than this branch, is parked in Next steps. `make check` and the pull request: see the pull request.
+- **Cleaned.** The measuring account and its 2 GB of objects were deleted from the local stack; `make tidy` was run.
+- **For the next session.** After the merge, `house.sh update` on joeco and a walk of the limit through the proxy. Raise the limit only after measuring every browser again, three times each, away from anyone's desktop. Session: https://claude.ai/code/session_01DhU51D7wWBwPZp1a1WmXnN
 
 ### 2026-12-15 · owner's Linux machine, local session · A test deployment for the home network
 

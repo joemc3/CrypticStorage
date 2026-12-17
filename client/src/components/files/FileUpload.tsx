@@ -23,13 +23,13 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onUpload, uploads = [], 
     async (accepted: File[], rejections: FileRejection[]) => {
       if (disabled) return;
       setRejected(
-        rejections.map((r) => {
+        rejections.map((r, i) => {
           const first = r.errors[0];
           const text =
             first?.code === 'file-too-large' && maxSize !== undefined
               ? tooLargeMessage(r.file.name, maxSize)
               : `${r.file.name}: ${first?.message ?? 'Rejected'}`;
-          return { key: `${r.file.name}-${r.file.size}`, text };
+          return { key: `${i}-${r.file.name}`, text };
         })
       );
       if (accepted.length === 0) return;

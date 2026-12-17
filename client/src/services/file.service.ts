@@ -213,7 +213,9 @@ export async function uploadFile(file: File, folderId?: string, onProgress?: (p:
     report({ status: 'completed', percentage: 100, uploadedSize: file.size });
     return { id: metadata.id, name: file.name, size: file.size, mimeType: metadata.mimeType, folderId: metadata.folderId, createdAt: metadata.createdAt, updatedAt: metadata.updatedAt };
   } catch (error) {
-    const message = error instanceof Error ? error.message : toApiError(error).message;
+    // A refusal of the size (a limit lowered while this page was open) carries its plain sentence in errors.encryptedSize.
+    const apiError = error instanceof Error ? null : toApiError(error);
+    const message = error instanceof Error ? error.message : (apiError?.errors?.encryptedSize?.[0] ?? apiError!.message);
     report({ status: 'failed', error: message });
     throw new Error(message);
   }
